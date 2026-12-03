@@ -568,14 +568,15 @@ function RefPeek({
   const h = idx.byId.get(r.hunk);
   const path = h?.file ?? "";
   const file = useApp((s) => s.files.find((f) => f.path === path));
-  const gone = file?.status === "deleted";
+  // An added or deleted file is all hunk, so its rows need no file text.
+  const whole = file?.status === "deleted" || file?.status === "added";
   const text = useFileLines(path, langFor(path));
   const [more, setMore] = useState({ up: 0, down: 0 });
 
   // The whole file's diff once its text is in (a deleted file is all hunk), and where the cited lines sit in it.
   const all = useMemo(
-    () => (file && (gone || text.file) ? fileRows(file.hunks, text.file?.lines ?? []) : null),
-    [file, gone, text.file],
+    () => (file && (whole || text.file) ? fileRows(file.hunks, text.file?.lines ?? []) : null),
+    [file, whole, text.file],
   );
   const cited = useMemo(() => {
     const rows = idx.rows.get(r.hunk) ?? [];
@@ -596,8 +597,8 @@ function RefPeek({
   // The file loads with the peek, so each expander can say how much it hides.
   const { request } = text;
   useEffect(() => {
-    if (!gone) request();
-  }, [gone, request]);
+    if (!whole) request();
+  }, [whole, request]);
   const expand = (dir: "up" | "down", n: number) => setMore((m) => ({ ...m, [dir]: m[dir] + n }));
   /** Like the diff's gap rows: a chevron reveals 20 lines next to the range, the label the rest of the file. */
   const expander = (dir: "up" | "down", hidden: number | null) => {

@@ -21,8 +21,9 @@ export interface Reveal {
 const first = (start: number, len: number) => (len ? start : start + 1);
 const last = (start: number, len: number) => (len ? start + len - 1 : start);
 
-/** One gap per hunk (the lines before it), plus a trailing gap after the last hunk. */
-export function gapsOf(hunks: Hunk[]): Gap[] {
+/** One gap per hunk (the lines before it), plus a trailing gap after the last hunk. `whole`: the hunks already hold
+ *  the whole file (an added file), so the trailing gap is empty. */
+export function gapsOf(hunks: Hunk[], whole = false): Gap[] {
   const gaps: Gap[] = hunks.map((h, i) => {
     const prev = hunks[i - 1];
     const newFirst = first(h.new_start, h.new_len);
@@ -35,7 +36,7 @@ export function gapsOf(hunks: Hunk[]): Gap[] {
   const h = hunks.at(-1);
   if (h) {
     const newLast = last(h.new_start, h.new_len);
-    gaps.push({ start: newLast + 1, end: null, delta: last(h.old_start, h.old_len) - newLast });
+    gaps.push({ start: newLast + 1, end: whole ? newLast : null, delta: last(h.old_start, h.old_len) - newLast });
   }
   return gaps;
 }

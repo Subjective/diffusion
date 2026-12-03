@@ -68,3 +68,10 @@ test("a file's rows run its unchanged lines around and between its hunks", () =>
   expect(rows).toEqual(["ctx 1 1 a", "del 2 - b", "add - 2 B", "ctx 3 3 c", "ctx 4 4 d", "ctx 5 5 e"]);
   expect(fileRows([h], []).map((r) => r.type)).toEqual(["ctx", "del", "add"]);
 });
+
+test("an added file's hunk is the whole file, so nothing hides after it", () => {
+  expect(gapsOf([hunk(0, 0, 1, 12)], true)).toEqual([
+    { start: 1, end: 0, delta: 0 },
+    { start: 13, end: 12, delta: -12 },
+  ]);
+});

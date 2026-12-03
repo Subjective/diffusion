@@ -56,7 +56,7 @@ export const FileDiff = memo(function FileDiff({ file, steps, gutter }: Props) {
 
   // Unchanged lines around hunks, fetched on first expand. `full` shows every gap in full.
   const expandable = !file.binary && file.status !== "deleted" && file.hunks.length > 0;
-  const gaps = useMemo(() => gapsOf(file.hunks), [file.hunks]);
+  const gaps = useMemo(() => gapsOf(file.hunks, file.status === "added"), [file.hunks, file.status]);
   const [reveal, setReveal] = useState<Record<number, Reveal>>({});
   const [full, setFull] = useState(false);
   const text = useFileLines(file.path, lang);
@@ -190,7 +190,7 @@ function HScroll({ children }: { children: ReactNode }) {
   };
   return (
     <>
-      <div className="hscroll" ref={body} onScroll={() => sync(body.current, bar.current)}>
+      <div className={`hscroll${width > 0 ? " wide" : ""}`} ref={body} onScroll={() => sync(body.current, bar.current)}>
         {children}
       </div>
       {width > 0 && (

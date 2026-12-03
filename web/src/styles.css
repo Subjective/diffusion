@@ -1014,6 +1014,10 @@ svg.dim .m-region {
 .hscroll::-webkit-scrollbar {
   display: none;
 }
+/* Room under the last line for the sticky scrollbar that overlays the file's bottom edge. */
+.hscroll.wide {
+  padding-bottom: 10px;
+}
 .hbar {
   position: sticky;
   bottom: 0;
