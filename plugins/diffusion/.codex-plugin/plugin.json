@@ -1,6 +1,6 @@
 {
   "name": "diffusion",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Guided, linked review walkthroughs of a pull request, branch or uncommitted changes, written by your coding agent.",
   "author": {
     "name": "Subjective"
