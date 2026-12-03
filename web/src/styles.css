@@ -626,30 +626,63 @@ svg.dim .m-region {
   z-index: 5;
   width: 480px;
   max-width: calc(100% - 24px);
-  pointer-events: none;
+}
+/* Lines from the block's edge into the gap, so the pointer crossing over stays on the peek. */
+.map-peek::before {
+  content: "";
+  position: absolute;
+  inset: -12px 0;
+  z-index: -1;
 }
 .map-peek .peek {
   max-width: none;
+  max-height: var(--peek-max, 440px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.map-peek .peek-h {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
 }
 .map-peek .peek-h.next {
   border-top: 1px solid var(--border);
 }
 .map-peek .peek-b {
   max-height: none;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
 }
 .map-peek .peek-b table {
-  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
 }
 .map-peek .peek-b td.no {
+  position: sticky;
+  z-index: 1;
   width: 44px;
+  min-width: 44px;
   padding-right: 8px;
   text-align: right;
   color: var(--subtle);
   font-size: 11.5px;
 }
-.map-peek .peek-b td.src {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.map-peek .peek-b tr.gap td.no {
+  padding: 0;
+  text-align: center;
+  background: var(--panel);
+}
+.map-peek .peek-b tr.gap td.src {
+  padding: 0 8px;
+}
+/* Scrollbars show only while the pointer is on the peek. */
+.map-peek:not(:hover) .peek::-webkit-scrollbar-thumb,
+.map-peek:not(:hover) .peek-b::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+.map-peek .peek-b tr.gap .exp-btn {
+  width: 44px;
 }
 .map-peek .peek-b tr.add td {
   background-color: var(--add);
@@ -657,6 +690,8 @@ svg.dim .m-region {
 .map-peek .peek-b tr.add td.no {
   color: var(--add-fg);
   box-shadow: inset 2px 0 var(--add-fg);
+  background-image: linear-gradient(var(--add), var(--add));
+  background-color: var(--surface);
 }
 .map-peek .peek-b tr.del td {
   background-color: var(--del);
@@ -664,10 +699,8 @@ svg.dim .m-region {
 .map-peek .peek-b tr.del td.no {
   color: var(--del-fg);
   box-shadow: inset 2px 0 var(--del-fg);
-}
-.map-peek .peek-b tr.more td {
-  color: var(--subtle);
-  font-family: var(--sans);
+  background-image: linear-gradient(var(--del), var(--del));
+  background-color: var(--surface);
 }
 .seg {
   display: inline-flex;
@@ -980,6 +1013,10 @@ svg.dim .m-region {
 }
 .hscroll::-webkit-scrollbar {
   display: none;
+}
+/* Room under the last line for the sticky scrollbar that overlays the file's bottom edge. */
+.hscroll.wide {
+  padding-bottom: 10px;
 }
 .hbar {
   position: sticky;

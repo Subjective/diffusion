@@ -1,6 +1,17 @@
-import { ChevronLeft, ChevronRight, FileCode, Maximize, Minus, Plus } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  FileCode,
+  Maximize,
+  Minus,
+  Plus,
+  UnfoldVertical,
+} from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { easeInOut, easeOut, fromTrackpad, lerpVB, type VB, zoomVB } from "../lib/camera";
+import { type FileRow, fileRows, STEP } from "../lib/expand";
 import { highlightHunk, type LineTokens, langFor } from "../lib/highlight";
 import { type Box, boundsOf, layoutView, type PlacedBlock } from "../lib/layout";
 import { refsOf, refsTarget, useHunkIndex } from "../lib/linking";
@@ -9,6 +20,7 @@ import { MAP_W, startResize } from "../lib/panes";
 import { type HunkIndex, rowsForRef } from "../lib/refs";
 import { storage } from "../lib/storage";
 import { tip } from "../lib/tips";
+import { useFileLines } from "../lib/useFileLines";
 import { useApp } from "../store";
 import type { Block, Ref, Scene } from "../types";
 import { useUI } from "../ui";
@@ -70,7 +82,11 @@ function MapBody() {
   const [at, setAt] = useState(0);
   const stop = stops[Math.min(at, stops.length - 1)];
   const [on, setOn] = useState<string | null>(null);
-  const [peek, setPeek] = useState<{ block: Block; x: number; y: number; below: boolean } | null>(null);
+  const [peek, setPeek] = useState<{ block: Block; x: number; y: number; below: boolean; max: number } | null>(null);
+  // The peek lingers a moment after the pointer leaves its block, so the pointer can cross the gap onto it.
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hold = () => clearTimeout(closing.current);
+  useEffect(() => () => clearTimeout(closing.current), []);
   const hl = useRef<{ targets: { keys: string[]; files: string[] }[]; i: number | null }>({ targets: [], i: null });
 
   const pane = useRef<HTMLDivElement>(null);
@@ -277,7 +293,7 @@ function MapBody() {
     if (!p) return;
     const onWheel = (e: WheelEvent) => {
       const v = vb.current;
-      if (!v) return;
+      if (!v || (e.target as Element).closest(".map-peek")) return;
       e.preventDefault();
       setPeek(null);
       moved.current = true;
@@ -352,22 +368,29 @@ function MapBody() {
   };
 
   const enter = (b: PlacedBlock, el: SVGGElement) => {
+    hold();
     const keys = refsTarget(b.refs, idx).keys;
     useUI.getState().setHover(keys);
     const p = pane.current?.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     if (!p || !b.refs.length) return setPeek(null);
     const below = r.bottom - p.top < p.height * 0.55;
+    const y = below ? r.bottom - p.top + 10 : p.bottom - r.top + 10;
     setPeek({
       block: b,
       x: Math.max(12, Math.min(r.left - p.left, p.width - 492)),
-      y: below ? r.bottom - p.top + 10 : p.bottom - r.top + 10,
+      y,
       below,
+      max: Math.min(440, p.height - y - 12),
     });
   };
-  const leave = () => {
+  const close = () => {
     useUI.getState().setHover([]);
     setPeek(null);
+  };
+  const leave = () => {
+    hold();
+    closing.current = setTimeout(close, 250);
   };
 
   if (!view || !layout || !stop) return <aside className="guide map" />;
@@ -378,12 +401,12 @@ function MapBody() {
       ref={pane}
       onMouseDown={(e) => {
         // Pressing the map never starts a text selection; it still takes focus from an input, like a click would.
-        if ((e.target as Element).closest(".map-float")) return;
+        if ((e.target as Element).closest(".map-float, .map-peek")) return;
         e.preventDefault();
         (document.activeElement as HTMLElement | null)?.blur?.();
       }}
       onPointerDown={(e) => {
-        if (e.button !== 0 || (e.target as Element).closest(".map-float") || !vb.current) return;
+        if (e.button !== 0 || (e.target as Element).closest(".map-float, .map-peek") || !vb.current) return;
         drag.current = { x: e.clientX, y: e.clientY, v: vb.current, id: e.pointerId, on: false };
       }}
       onPointerMove={(e) => {
@@ -501,7 +524,15 @@ function MapBody() {
       {peek && (
         <div
           className="map-peek"
-          style={{ left: peek.x, ...(peek.below ? { top: peek.y } : { bottom: peek.y }) } as CSSProperties}
+          style={
+            {
+              left: peek.x,
+              "--peek-max": `${peek.max}px`,
+              ...(peek.below ? { top: peek.y } : { bottom: peek.y }),
+            } as unknown as CSSProperties
+          }
+          onMouseEnter={hold}
+          onMouseLeave={leave}
         >
           <BlockPeek block={peek.block} idx={idx} />
         </div>
@@ -510,59 +541,142 @@ function MapBody() {
   );
 }
 
-const MAX_PEEK_LINES = 10;
-
 /** Every range a block cites, with its lines from the diff, like the go-to-definition peek. */
 function BlockPeek({ block, idx }: { block: Block; idx: HunkIndex }) {
   const tokens = useHunkTokens(block.refs, idx);
   return (
     <div className="peek" role="dialog" aria-label={block.label}>
-      {block.refs.map((r, k) => {
-        const h = idx.byId.get(r.hunk);
-        const all = idx.rows.get(r.hunk) ?? [];
-        const keep = new Set(rowsForRef(r, idx));
-        const lines = all.flatMap((row, i) => (keep.has(row) && h ? [{ row, i, text: h.lines[i].text }] : []));
-        const nums = lines.map((l) => l.row.new ?? l.row.old).filter((n): n is number => n != null);
-        const path = h?.file ?? "";
-        return (
-          <div key={k}>
-            <div className={`peek-h${k ? " next" : ""}`}>
-              {ic(FileCode, 14)}
-              <span className="path" title={path}>
-                <span className="dir">{path.slice(0, path.lastIndexOf("/") + 1)}</span>
-                {path.slice(path.lastIndexOf("/") + 1)}
-              </span>
-              {nums.length > 0 && (
-                <span className="ln">
-                  {Math.min(...nums)}
-                  {Math.max(...nums) !== Math.min(...nums) && `–${Math.max(...nums)}`}
-                </span>
-              )}
-            </div>
-            <div className="peek-b">
-              <table>
-                <tbody>
-                  {lines.slice(0, MAX_PEEK_LINES).map(({ row, i, text }) => (
-                    <tr key={i} className={row.type}>
-                      <td className="no">{row.new ?? row.old}</td>
-                      <td className="src">{paint(tokens.get(r.hunk)?.get(i), text)}</td>
-                    </tr>
-                  ))}
-                  {lines.length > MAX_PEEK_LINES && (
-                    <tr className="more">
-                      <td className="no" />
-                      <td className="src">… {lines.length - MAX_PEEK_LINES} more</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      })}
+      {block.refs.map((r, k) => (
+        <RefPeek key={k} r={r} next={k > 0} idx={idx} tokens={tokens} />
+      ))}
     </div>
   );
 }
+
+/** One cited range, with expanders that reveal the rest of its file above and below, like the diff's gaps. */
+function RefPeek({
+  r,
+  next,
+  idx,
+  tokens,
+}: {
+  r: Ref;
+  next: boolean;
+  idx: HunkIndex;
+  tokens: Map<string, Map<number, LineTokens>>;
+}) {
+  const h = idx.byId.get(r.hunk);
+  const path = h?.file ?? "";
+  const file = useApp((s) => s.files.find((f) => f.path === path));
+  // An added or deleted file is all hunk, so its rows need no file text.
+  const whole = file?.status === "deleted" || file?.status === "added";
+  const text = useFileLines(path, langFor(path));
+  const [more, setMore] = useState({ up: 0, down: 0 });
+
+  // The whole file's diff once its text is in (a deleted file is all hunk), and where the cited lines sit in it.
+  const all = useMemo(
+    () => (file && (whole || text.file) ? fileRows(file.hunks, text.file?.lines ?? []) : null),
+    [file, whole, text.file],
+  );
+  const cited = useMemo(() => {
+    const rows = idx.rows.get(r.hunk) ?? [];
+    const keep = new Set(rowsForRef(r, idx));
+    return rows.flatMap((row, i) => (keep.has(row) && h ? [{ ...h.lines[i], hunk: h.id, i }] : []));
+  }, [r, idx, h]);
+  const at = useMemo(() => {
+    if (!all || !cited.length) return null;
+    const a = all.findIndex((x) => x.hunk === r.hunk && x.i === cited[0].i);
+    const b = all.findIndex((x) => x.hunk === r.hunk && x.i === cited[cited.length - 1].i);
+    return a < 0 || b < 0 ? null : { a, b };
+  }, [all, cited, r.hunk]);
+
+  const rows: FileRow[] = all && at ? all.slice(Math.max(0, at.a - more.up), at.b + more.down + 1) : cited;
+  const above = all && at ? Math.max(0, at.a - more.up) : first(cited) > 1 ? null : 0;
+  const below = all && at ? Math.max(0, all.length - 1 - at.b - more.down) : null;
+  const nums = cited.map((l) => l.new ?? l.old).filter((n): n is number => n != null);
+  // The file loads with the peek, so each expander can say how much it hides.
+  const { request } = text;
+  useEffect(() => {
+    if (!whole) request();
+  }, [whole, request]);
+  const expand = (dir: "up" | "down", n: number) => setMore((m) => ({ ...m, [dir]: m[dir] + n }));
+  /** Like the diff's gap rows: a chevron reveals 20 lines next to the range, the label the rest of the file. */
+  const expander = (dir: "up" | "down", hidden: number | null) => {
+    if (hidden === 0) return null;
+    const label = hidden == null ? "" : `${hidden}${dir === "down" ? " more" : ""} line${hidden === 1 ? "" : "s"}`;
+    return (
+      <tr
+        className={`hh gap${text.error ? " err" : ""}`}
+        title={text.error ?? undefined}
+        onClick={text.error ? undefined : () => expand(dir, Number.POSITIVE_INFINITY)}
+      >
+        <td className="no exp">
+          {!text.error && (hidden == null || hidden > STEP) && (
+            <button
+              type="button"
+              className="exp-btn"
+              {...tip(`Show ${STEP} lines`)}
+              onClick={(e) => {
+                e.stopPropagation();
+                expand(dir, STEP);
+              }}
+            >
+              {ic(dir === "up" ? ChevronUp : ChevronDown, 15)}
+            </button>
+          )}
+        </td>
+        <td className="src">
+          <button type="button" className="exp-all" disabled={!!text.error}>
+            {ic(UnfoldVertical, 14)}
+            {label}
+          </button>
+        </td>
+      </tr>
+    );
+  };
+  const paintRow = (row: FileRow) => {
+    const t = row.hunk != null && row.i != null ? tokens.get(row.hunk)?.get(row.i) : undefined;
+    return paint(t ?? (row.new != null ? text.file?.tokens[row.new - 1] : undefined), row.text);
+  };
+
+  return (
+    <div>
+      <div className={`peek-h${next ? " next" : ""}`}>
+        {ic(FileCode, 14)}
+        <span className="path" title={path}>
+          <span className="dir">{path.slice(0, path.lastIndexOf("/") + 1)}</span>
+          {path.slice(path.lastIndexOf("/") + 1)}
+        </span>
+        {nums.length > 0 && (
+          <span className="ln">
+            {Math.min(...nums)}
+            {Math.max(...nums) !== Math.min(...nums) && `–${Math.max(...nums)}`}
+          </span>
+        )}
+      </div>
+      <div className="peek-b">
+        <table>
+          <tbody>
+            {expander("up", above)}
+            {rows.map((row, k) => (
+              <tr key={`${row.old}:${row.new}:${k}`} className={row.type}>
+                <td className="no">{row.new ?? row.old}</td>
+                <td className="src">{paintRow(row)}</td>
+              </tr>
+            ))}
+            {expander("down", below)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** The first line a range shows, on either side; 1 or less means nothing sits above it. */
+const first = (rows: FileRow[]) => {
+  const r = rows[0];
+  return r ? (r.new ?? r.old ?? 1) : 1;
+};
 
 /** Syntax tokens for each cited hunk, keyed by hunk id, filled in as they arrive. */
 function useHunkTokens(refs: Ref[], idx: HunkIndex): Map<string, Map<number, LineTokens>> {

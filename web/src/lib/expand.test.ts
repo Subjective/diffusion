@@ -1,5 +1,5 @@
 import type { Hunk } from "../types";
-import { gapsOf, shownLines, splitLines } from "./expand";
+import { fileRows, gapsOf, shownLines, splitLines } from "./expand";
 
 const hunk = (old_start: number, old_len: number, new_start: number, new_len: number): Hunk => ({
   id: "H",
@@ -53,4 +53,25 @@ test("the trailing gap waits for the file length", () => {
 test("splitLines drops the trailing newline's empty line", () => {
   expect(splitLines("a\nb\n")).toEqual(["a", "b"]);
   expect(splitLines("a\nb")).toEqual(["a", "b"]);
+});
+
+test("a file's rows run its unchanged lines around and between its hunks", () => {
+  const lines = ["a", "B", "c", "d", "e"];
+  const h: Hunk = {
+    ...hunk(2, 1, 2, 1),
+    lines: [
+      { type: "del", old: 2, new: null, text: "b" },
+      { type: "add", old: null, new: 2, text: "B" },
+    ],
+  };
+  const rows = fileRows([h], lines).map((r) => `${r.type} ${r.old ?? "-"} ${r.new ?? "-"} ${r.text}`);
+  expect(rows).toEqual(["ctx 1 1 a", "del 2 - b", "add - 2 B", "ctx 3 3 c", "ctx 4 4 d", "ctx 5 5 e"]);
+  expect(fileRows([h], []).map((r) => r.type)).toEqual(["ctx", "del", "add"]);
+});
+
+test("an added file's hunk is the whole file, so nothing hides after it", () => {
+  expect(gapsOf([hunk(0, 0, 1, 12)], true)).toEqual([
+    { start: 1, end: 0, delta: 0 },
+    { start: 13, end: 12, delta: -12 },
+  ]);
 });

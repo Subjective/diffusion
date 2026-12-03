@@ -360,8 +360,14 @@ test("map: scenes walk with j/k and arrows, light their blocks, pin their lines;
   fireEvent.mouseEnter(end);
   expect(document.querySelector(".map-peek")!.textContent).toContain("clearTimeout(this.timer);");
   expect(nums(".hl")).toEqual(["session.ts:6", "session.ts:7"]);
+  // the peek lingers so the pointer can cross onto it, stays while on it, and closes once the pointer leaves
   fireEvent.mouseLeave(end);
-  expect(document.querySelector(".map-peek")).toBeNull();
+  const peek = document.querySelector(".map-peek")!;
+  fireEvent.mouseEnter(peek);
+  await new Promise((r) => setTimeout(r, 300));
+  expect(document.querySelector(".map-peek")).toBeTruthy();
+  fireEvent.mouseLeave(peek);
+  await waitFor(() => expect(document.querySelector(".map-peek")).toBeNull());
   fireEvent.click(end);
   expect(end.classList.contains("on")).toBe(true);
   expect(nums(".pin")).toEqual(["session.ts:6", "session.ts:7"]);
