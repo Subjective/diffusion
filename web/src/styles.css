@@ -675,10 +675,11 @@ svg.dim .m-region {
 }
 .map-peek .peek-b tr.gap td.src {
   padding: 0 8px;
-  font-family: var(--sans);
 }
-.map-peek .peek-b tr.gap:not(.err):hover td {
-  color: var(--hl-bar);
+/* Scrollbars show only while the pointer is on the peek. */
+.map-peek:not(:hover) .peek::-webkit-scrollbar-thumb,
+.map-peek:not(:hover) .peek-b::-webkit-scrollbar-thumb {
+  background: transparent;
 }
 .map-peek .peek-b tr.gap .exp-btn {
   width: 44px;

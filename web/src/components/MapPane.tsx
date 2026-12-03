@@ -1,4 +1,14 @@
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileCode, Maximize, Minus, Plus } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  FileCode,
+  Maximize,
+  Minus,
+  Plus,
+  UnfoldVertical,
+} from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { easeInOut, easeOut, fromTrackpad, lerpVB, type VB, zoomVB } from "../lib/camera";
 import { type FileRow, fileRows, STEP } from "../lib/expand";
@@ -583,30 +593,46 @@ function RefPeek({
   const above = all && at ? Math.max(0, at.a - more.up) : first(cited) > 1 ? null : 0;
   const below = all && at ? Math.max(0, all.length - 1 - at.b - more.down) : null;
   const nums = cited.map((l) => l.new ?? l.old).filter((n): n is number => n != null);
-  const expand = (dir: "up" | "down") => {
-    if (!gone) text.request();
-    setMore((m) => ({ ...m, [dir]: m[dir] + STEP }));
-  };
-  const expander = (dir: "up" | "down", hidden: number | null) =>
-    hidden !== 0 && (
+  // The file loads with the peek, so each expander can say how much it hides.
+  const { request } = text;
+  useEffect(() => {
+    if (!gone) request();
+  }, [gone, request]);
+  const expand = (dir: "up" | "down", n: number) => setMore((m) => ({ ...m, [dir]: m[dir] + n }));
+  /** Like the diff's gap rows: a chevron reveals 20 lines next to the range, the label the rest of the file. */
+  const expander = (dir: "up" | "down", hidden: number | null) => {
+    if (hidden === 0) return null;
+    const label = hidden == null ? "" : `${hidden}${dir === "down" ? " more" : ""} line${hidden === 1 ? "" : "s"}`;
+    return (
       <tr
         className={`hh gap${text.error ? " err" : ""}`}
         title={text.error ?? undefined}
-        onClick={text.error ? undefined : () => expand(dir)}
+        onClick={text.error ? undefined : () => expand(dir, Number.POSITIVE_INFINITY)}
       >
         <td className="no exp">
-          <button
-            type="button"
-            className="exp-btn"
-            aria-label={dir === "up" ? "Show lines above" : "Show lines below"}
-            disabled={!!text.error}
-          >
-            {ic(dir === "up" ? ChevronUp : ChevronDown, 15)}
+          {!text.error && (hidden == null || hidden > STEP) && (
+            <button
+              type="button"
+              className="exp-btn"
+              {...tip(`Show ${STEP} lines`)}
+              onClick={(e) => {
+                e.stopPropagation();
+                expand(dir, STEP);
+              }}
+            >
+              {ic(dir === "up" ? ChevronUp : ChevronDown, 15)}
+            </button>
+          )}
+        </td>
+        <td className="src">
+          <button type="button" className="exp-all" disabled={!!text.error}>
+            {ic(UnfoldVertical, 14)}
+            {label}
           </button>
         </td>
-        <td className="src">{hidden != null && `${hidden} line${hidden === 1 ? "" : "s"}`}</td>
       </tr>
     );
+  };
   const paintRow = (row: FileRow) => {
     const t = row.hunk != null && row.i != null ? tokens.get(row.hunk)?.get(row.i) : undefined;
     return paint(t ?? (row.new != null ? text.file?.tokens[row.new - 1] : undefined), row.text);
