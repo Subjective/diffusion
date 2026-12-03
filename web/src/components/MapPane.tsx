@@ -70,7 +70,11 @@ function MapBody() {
   const [at, setAt] = useState(0);
   const stop = stops[Math.min(at, stops.length - 1)];
   const [on, setOn] = useState<string | null>(null);
-  const [peek, setPeek] = useState<{ block: Block; x: number; y: number; below: boolean } | null>(null);
+  const [peek, setPeek] = useState<{ block: Block; x: number; y: number; below: boolean; max: number } | null>(null);
+  // The peek lingers a moment after the pointer leaves its block, so the pointer can cross the gap onto it.
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const hold = () => clearTimeout(closing.current);
+  useEffect(() => () => clearTimeout(closing.current), []);
   const hl = useRef<{ targets: { keys: string[]; files: string[] }[]; i: number | null }>({ targets: [], i: null });
 
   const pane = useRef<HTMLDivElement>(null);
@@ -277,7 +281,7 @@ function MapBody() {
     if (!p) return;
     const onWheel = (e: WheelEvent) => {
       const v = vb.current;
-      if (!v) return;
+      if (!v || (e.target as Element).closest(".map-peek")) return;
       e.preventDefault();
       setPeek(null);
       moved.current = true;
@@ -352,22 +356,29 @@ function MapBody() {
   };
 
   const enter = (b: PlacedBlock, el: SVGGElement) => {
+    hold();
     const keys = refsTarget(b.refs, idx).keys;
     useUI.getState().setHover(keys);
     const p = pane.current?.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     if (!p || !b.refs.length) return setPeek(null);
     const below = r.bottom - p.top < p.height * 0.55;
+    const y = below ? r.bottom - p.top + 10 : p.bottom - r.top + 10;
     setPeek({
       block: b,
       x: Math.max(12, Math.min(r.left - p.left, p.width - 492)),
-      y: below ? r.bottom - p.top + 10 : p.bottom - r.top + 10,
+      y,
       below,
+      max: Math.min(440, p.height - y - 12),
     });
   };
-  const leave = () => {
+  const close = () => {
     useUI.getState().setHover([]);
     setPeek(null);
+  };
+  const leave = () => {
+    hold();
+    closing.current = setTimeout(close, 250);
   };
 
   if (!view || !layout || !stop) return <aside className="guide map" />;
@@ -378,12 +389,12 @@ function MapBody() {
       ref={pane}
       onMouseDown={(e) => {
         // Pressing the map never starts a text selection; it still takes focus from an input, like a click would.
-        if ((e.target as Element).closest(".map-float")) return;
+        if ((e.target as Element).closest(".map-float, .map-peek")) return;
         e.preventDefault();
         (document.activeElement as HTMLElement | null)?.blur?.();
       }}
       onPointerDown={(e) => {
-        if (e.button !== 0 || (e.target as Element).closest(".map-float") || !vb.current) return;
+        if (e.button !== 0 || (e.target as Element).closest(".map-float, .map-peek") || !vb.current) return;
         drag.current = { x: e.clientX, y: e.clientY, v: vb.current, id: e.pointerId, on: false };
       }}
       onPointerMove={(e) => {
@@ -501,7 +512,15 @@ function MapBody() {
       {peek && (
         <div
           className="map-peek"
-          style={{ left: peek.x, ...(peek.below ? { top: peek.y } : { bottom: peek.y }) } as CSSProperties}
+          style={
+            {
+              left: peek.x,
+              "--peek-max": `${peek.max}px`,
+              ...(peek.below ? { top: peek.y } : { bottom: peek.y }),
+            } as unknown as CSSProperties
+          }
+          onMouseEnter={hold}
+          onMouseLeave={leave}
         >
           <BlockPeek block={peek.block} idx={idx} />
         </div>
@@ -509,8 +528,6 @@ function MapBody() {
     </aside>
   );
 }
-
-const MAX_PEEK_LINES = 10;
 
 /** Every range a block cites, with its lines from the diff, like the go-to-definition peek. */
 function BlockPeek({ block, idx }: { block: Block; idx: HunkIndex }) {
@@ -542,18 +559,12 @@ function BlockPeek({ block, idx }: { block: Block; idx: HunkIndex }) {
             <div className="peek-b">
               <table>
                 <tbody>
-                  {lines.slice(0, MAX_PEEK_LINES).map(({ row, i, text }) => (
+                  {lines.map(({ row, i, text }) => (
                     <tr key={i} className={row.type}>
                       <td className="no">{row.new ?? row.old}</td>
                       <td className="src">{paint(tokens.get(r.hunk)?.get(i), text)}</td>
                     </tr>
                   ))}
-                  {lines.length > MAX_PEEK_LINES && (
-                    <tr className="more">
-                      <td className="no" />
-                      <td className="src">… {lines.length - MAX_PEEK_LINES} more</td>
-                    </tr>
-                  )}
                 </tbody>
               </table>
             </div>
