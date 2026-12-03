@@ -242,7 +242,7 @@ wheels = [
 
 [[package]]
 name = "diffusion-review"
-version = "0.1.8"
+version = "0.1.9"
 source = { editable = "." }
 dependencies = [
     { name = "claude-agent-sdk" },
