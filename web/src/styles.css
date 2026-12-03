@@ -668,6 +668,21 @@ svg.dim .m-region {
   color: var(--subtle);
   font-size: 11.5px;
 }
+.map-peek .peek-b tr.gap td.no {
+  padding: 0;
+  text-align: center;
+  background: var(--panel);
+}
+.map-peek .peek-b tr.gap td.src {
+  padding: 0 8px;
+  font-family: var(--sans);
+}
+.map-peek .peek-b tr.gap:not(.err):hover td {
+  color: var(--hl-bar);
+}
+.map-peek .peek-b tr.gap .exp-btn {
+  width: 44px;
+}
 .map-peek .peek-b tr.add td {
   background-color: var(--add);
 }

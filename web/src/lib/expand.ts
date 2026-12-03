@@ -69,3 +69,34 @@ export function splitLines(text: string): string[] {
   if (lines.at(-1) === "") lines.pop();
   return lines;
 }
+
+/** A line of a file's whole diff: an unchanged line from the file, or a line of one of its hunks (`hunk`, `i`). */
+export interface FileRow {
+  type: "add" | "del" | "ctx";
+  old: number | null;
+  new: number | null;
+  text: string;
+  hunk?: string;
+  i?: number;
+}
+
+/** Every line of a file's diff, top to bottom: its hunks with the unchanged lines between and around them.
+ *  `lines` is the file at the head; pass [] for a deleted file, which is all hunk. */
+export function fileRows(hunks: Hunk[], lines: string[]): FileRow[] {
+  const out: FileRow[] = [];
+  let o = 1;
+  let n = 1;
+  const ctxTo = (end: number) => {
+    for (; n <= end; n++, o++) out.push({ type: "ctx", old: o, new: n, text: lines[n - 1] ?? "" });
+  };
+  for (const h of hunks) {
+    ctxTo(first(h.new_start, h.new_len) - 1);
+    h.lines.forEach((l, i) => {
+      out.push({ type: l.type, old: l.old, new: l.new, text: l.text, hunk: h.id, i });
+      if (l.old != null) o = l.old + 1;
+      if (l.new != null) n = l.new + 1;
+    });
+  }
+  ctxTo(lines.length);
+  return out;
+}

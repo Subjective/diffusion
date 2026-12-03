@@ -1,6 +1,7 @@
-import { ChevronLeft, ChevronRight, FileCode, Maximize, Minus, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, FileCode, Maximize, Minus, Plus } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { easeInOut, easeOut, fromTrackpad, lerpVB, type VB, zoomVB } from "../lib/camera";
+import { type FileRow, fileRows, STEP } from "../lib/expand";
 import { highlightHunk, type LineTokens, langFor } from "../lib/highlight";
 import { type Box, boundsOf, layoutView, type PlacedBlock } from "../lib/layout";
 import { refsOf, refsTarget, useHunkIndex } from "../lib/linking";
@@ -9,6 +10,7 @@ import { MAP_W, startResize } from "../lib/panes";
 import { type HunkIndex, rowsForRef } from "../lib/refs";
 import { storage } from "../lib/storage";
 import { tip } from "../lib/tips";
+import { useFileLines } from "../lib/useFileLines";
 import { useApp } from "../store";
 import type { Block, Ref, Scene } from "../types";
 import { useUI } from "../ui";
@@ -534,46 +536,120 @@ function BlockPeek({ block, idx }: { block: Block; idx: HunkIndex }) {
   const tokens = useHunkTokens(block.refs, idx);
   return (
     <div className="peek" role="dialog" aria-label={block.label}>
-      {block.refs.map((r, k) => {
-        const h = idx.byId.get(r.hunk);
-        const all = idx.rows.get(r.hunk) ?? [];
-        const keep = new Set(rowsForRef(r, idx));
-        const lines = all.flatMap((row, i) => (keep.has(row) && h ? [{ row, i, text: h.lines[i].text }] : []));
-        const nums = lines.map((l) => l.row.new ?? l.row.old).filter((n): n is number => n != null);
-        const path = h?.file ?? "";
-        return (
-          <div key={k}>
-            <div className={`peek-h${k ? " next" : ""}`}>
-              {ic(FileCode, 14)}
-              <span className="path" title={path}>
-                <span className="dir">{path.slice(0, path.lastIndexOf("/") + 1)}</span>
-                {path.slice(path.lastIndexOf("/") + 1)}
-              </span>
-              {nums.length > 0 && (
-                <span className="ln">
-                  {Math.min(...nums)}
-                  {Math.max(...nums) !== Math.min(...nums) && `–${Math.max(...nums)}`}
-                </span>
-              )}
-            </div>
-            <div className="peek-b">
-              <table>
-                <tbody>
-                  {lines.map(({ row, i, text }) => (
-                    <tr key={i} className={row.type}>
-                      <td className="no">{row.new ?? row.old}</td>
-                      <td className="src">{paint(tokens.get(r.hunk)?.get(i), text)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        );
-      })}
+      {block.refs.map((r, k) => (
+        <RefPeek key={k} r={r} next={k > 0} idx={idx} tokens={tokens} />
+      ))}
     </div>
   );
 }
+
+/** One cited range, with expanders that reveal the rest of its file above and below, like the diff's gaps. */
+function RefPeek({
+  r,
+  next,
+  idx,
+  tokens,
+}: {
+  r: Ref;
+  next: boolean;
+  idx: HunkIndex;
+  tokens: Map<string, Map<number, LineTokens>>;
+}) {
+  const h = idx.byId.get(r.hunk);
+  const path = h?.file ?? "";
+  const file = useApp((s) => s.files.find((f) => f.path === path));
+  const gone = file?.status === "deleted";
+  const text = useFileLines(path, langFor(path));
+  const [more, setMore] = useState({ up: 0, down: 0 });
+
+  // The whole file's diff once its text is in (a deleted file is all hunk), and where the cited lines sit in it.
+  const all = useMemo(
+    () => (file && (gone || text.file) ? fileRows(file.hunks, text.file?.lines ?? []) : null),
+    [file, gone, text.file],
+  );
+  const cited = useMemo(() => {
+    const rows = idx.rows.get(r.hunk) ?? [];
+    const keep = new Set(rowsForRef(r, idx));
+    return rows.flatMap((row, i) => (keep.has(row) && h ? [{ ...h.lines[i], hunk: h.id, i }] : []));
+  }, [r, idx, h]);
+  const at = useMemo(() => {
+    if (!all || !cited.length) return null;
+    const a = all.findIndex((x) => x.hunk === r.hunk && x.i === cited[0].i);
+    const b = all.findIndex((x) => x.hunk === r.hunk && x.i === cited[cited.length - 1].i);
+    return a < 0 || b < 0 ? null : { a, b };
+  }, [all, cited, r.hunk]);
+
+  const rows: FileRow[] = all && at ? all.slice(Math.max(0, at.a - more.up), at.b + more.down + 1) : cited;
+  const above = all && at ? Math.max(0, at.a - more.up) : first(cited) > 1 ? null : 0;
+  const below = all && at ? Math.max(0, all.length - 1 - at.b - more.down) : null;
+  const nums = cited.map((l) => l.new ?? l.old).filter((n): n is number => n != null);
+  const expand = (dir: "up" | "down") => {
+    if (!gone) text.request();
+    setMore((m) => ({ ...m, [dir]: m[dir] + STEP }));
+  };
+  const expander = (dir: "up" | "down", hidden: number | null) =>
+    hidden !== 0 && (
+      <tr
+        className={`hh gap${text.error ? " err" : ""}`}
+        title={text.error ?? undefined}
+        onClick={text.error ? undefined : () => expand(dir)}
+      >
+        <td className="no exp">
+          <button
+            type="button"
+            className="exp-btn"
+            aria-label={dir === "up" ? "Show lines above" : "Show lines below"}
+            disabled={!!text.error}
+          >
+            {ic(dir === "up" ? ChevronUp : ChevronDown, 15)}
+          </button>
+        </td>
+        <td className="src">{hidden != null && `${hidden} line${hidden === 1 ? "" : "s"}`}</td>
+      </tr>
+    );
+  const paintRow = (row: FileRow) => {
+    const t = row.hunk != null && row.i != null ? tokens.get(row.hunk)?.get(row.i) : undefined;
+    return paint(t ?? (row.new != null ? text.file?.tokens[row.new - 1] : undefined), row.text);
+  };
+
+  return (
+    <div>
+      <div className={`peek-h${next ? " next" : ""}`}>
+        {ic(FileCode, 14)}
+        <span className="path" title={path}>
+          <span className="dir">{path.slice(0, path.lastIndexOf("/") + 1)}</span>
+          {path.slice(path.lastIndexOf("/") + 1)}
+        </span>
+        {nums.length > 0 && (
+          <span className="ln">
+            {Math.min(...nums)}
+            {Math.max(...nums) !== Math.min(...nums) && `–${Math.max(...nums)}`}
+          </span>
+        )}
+      </div>
+      <div className="peek-b">
+        <table>
+          <tbody>
+            {expander("up", above)}
+            {rows.map((row, k) => (
+              <tr key={`${row.old}:${row.new}:${k}`} className={row.type}>
+                <td className="no">{row.new ?? row.old}</td>
+                <td className="src">{paintRow(row)}</td>
+              </tr>
+            ))}
+            {expander("down", below)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** The first line a range shows, on either side; 1 or less means nothing sits above it. */
+const first = (rows: FileRow[]) => {
+  const r = rows[0];
+  return r ? (r.new ?? r.old ?? 1) : 1;
+};
 
 /** Syntax tokens for each cited hunk, keyed by hunk id, filled in as they arrive. */
 function useHunkTokens(refs: Ref[], idx: HunkIndex): Map<string, Map<number, LineTokens>> {
