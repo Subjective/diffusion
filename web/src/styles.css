@@ -2307,16 +2307,20 @@ body.resizing * {
   display: inline-grid;
   color: var(--subtle);
 }
-/* A deleted file is struck through, as editors show it. */
+/* New and deleted files lead with a tinted square; a deleted file's name is also struck through. */
+.rail-f .st {
+  flex: none;
+  display: inline-grid;
+}
+.rail-f.new .st {
+  color: var(--add-fg);
+}
+.rail-f.gone .st {
+  color: var(--del-fg);
+}
 .rail-f.gone .nm {
   text-decoration: line-through;
-}
-/* A new file's name is underlined, the quiet twin of a deleted file's strikethrough. */
-.rail-f.new .nm {
-  text-decoration: underline;
   text-decoration-color: var(--subtle);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
 }
 .rail-rule {
   height: 1px;

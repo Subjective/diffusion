@@ -1,4 +1,14 @@
-import { ChevronDown, ChevronRight, FileDiff as FileDiffIcon, Folder, FolderTree, Search, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  FileDiff as FileDiffIcon,
+  Folder,
+  FolderTree,
+  Search,
+  SquareMinus,
+  SquarePlus,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { startResize } from "../lib/panes";
 import { storage } from "../lib/storage";
@@ -169,6 +179,8 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
 
   const fileRow = (p: string, indent: number) => {
     const f = byPath.get(p);
+    // A new or deleted file leads with a square +/− in the gutter its folder's chevron uses.
+    const mark = f?.status === "added" ? SquarePlus : f?.status === "deleted" ? SquareMinus : null;
     const cls = [
       "rail-f",
       p === current && "on",
@@ -186,12 +198,13 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
         key={p}
         type="button"
         className={cls}
-        style={{ paddingLeft: indent }}
+        style={{ paddingLeft: mark ? Math.max(indent - 19, 6) : indent }}
         data-path={p}
         title={p}
         onClick={(e) => open(p, e)}
         onDoubleClick={() => !f && useUI.getState().pinTab(p)}
       >
+        {mark && <span className="st">{ic(mark, 13)}</span>}
         <span className="nm">
           <Hit text={base(p)} q={needle} />
         </span>
