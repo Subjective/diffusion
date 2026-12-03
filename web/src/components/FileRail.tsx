@@ -95,6 +95,8 @@ export function splitDir(dir: string, prev: string | null): [string, string] {
   return k ? [`${b.slice(0, k).join("/")}/`, b.slice(k).join("/")] : ["", dir];
 }
 
+const fileSet = (rows: Set<string>) => new Set([...rows].map((k) => k.slice(0, k.lastIndexOf(":"))));
+
 /** The changed files, or every file at the head, as a tree that follows the file in view. Folders holding changes
  *  start open, the rest folded. A changed file opens in the diff (⌘-click: a tab); any other opens in a tab. */
 export function FileRail({ files, order, skip, fileSteps, current, onPick }: Props) {
@@ -104,6 +106,8 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
   const mode = useUI((s) => s.railMode);
   const hoverRows = useUI((s) => s.hoverRows);
   const hoverStep = useUI((s) => s.hoverStep);
+  const pinRows = useUI((s) => s.pinRows);
+  const pinStep = useUI((s) => s.pinStep);
   const nav = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -112,7 +116,9 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
   const byPath = useMemo(() => new Map(files.map((f) => [f.path, f])), [files]);
   // The files the hovered step, substep or ref touches (row keys are `file:pos`).
-  const lit = useMemo(() => new Set([...hoverRows].map((k) => k.slice(0, k.lastIndexOf(":")))), [hoverRows]);
+  const lit = useMemo(() => fileSet(hoverRows), [hoverRows]);
+  // The files the selected step or substep touches.
+  const pinned = useMemo(() => fileSet(pinRows), [pinRows]);
 
   useEffect(() => {
     if (mode !== "all") return;
@@ -211,11 +217,14 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
         {f && (
           <>
             <span className="grow" />
-            {(fileSteps.get(p) ?? []).map((s) => (
-              <span key={s} className={`dot sm${s === hoverStep && lit.has(p) ? " on" : ""}`} data-step={s}>
-                {s}
-              </span>
-            ))}
+            {/* Step numbers show only for the hovered or selected step, like the diff gutter. */}
+            {(fileSteps.get(p) ?? [])
+              .filter((s) => (s === hoverStep && lit.has(p)) || (s === pinStep && pinned.has(p)))
+              .map((s) => (
+                <span key={s} className="dot sm on" data-step={s}>
+                  {s}
+                </span>
+              ))}
             <Counts file={f} />
           </>
         )}

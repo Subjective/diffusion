@@ -236,6 +236,23 @@ test("hovering a step highlights exactly its lines; leaving clears", async () =>
   expect(nums(".hl")).toEqual([]);
 });
 
+test("rail step numbers show only for the hovered or selected step", async () => {
+  await mount();
+  if (!document.querySelector(".rail"))
+    fireEvent.click(document.querySelector('.diffpane button[aria-label="Files"]')!);
+  const rail = () => [...document.querySelectorAll(".rail-f .dot")].map((d) => d.textContent);
+  expect(rail()).toEqual([]);
+  const step2 = document.querySelector<HTMLElement>('.step[data-step="2"]')!;
+  fireEvent.mouseEnter(step2);
+  expect(rail()).toEqual(["2"]);
+  fireEvent.mouseLeave(step2.parentElement!);
+  expect(rail()).toEqual([]);
+  fireEvent.click(document.querySelector('.step[data-step="1"]')!);
+  expect(rail()).toEqual(["1"]);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(rail()).toEqual([]);
+});
+
 test("click pins + expands; clicking again unpins; j/k navigate; Esc clears", async () => {
   await mount();
   fireEvent.click(document.querySelector('.step[data-step="1"]')!);
