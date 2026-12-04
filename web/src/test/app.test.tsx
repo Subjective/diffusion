@@ -802,6 +802,13 @@ test("in guide order, the file list runs as the diff does under folder rows, ski
   // one folder row for the run of two files in src/auth; a root-level file needs none
   expect(shown).toEqual(["[src/auth]", "src/auth/types.ts", "src/auth/session.ts", "—", "package-lock.json"]);
   expect(rail.querySelector(".rail-dir")).toBeNull();
+  // a folder row folds its run
+  const run = rail.querySelector<HTMLElement>(".rail-run")!;
+  fireEvent.click(run);
+  expect(run.getAttribute("aria-expanded")).toBe("false");
+  expect(rail.querySelector('[data-path="src/auth/types.ts"]')).toBeNull();
+  fireEvent.click(run);
+  expect(rail.querySelector('[data-path="src/auth/types.ts"]')).toBeTruthy();
   fireEvent.click(screen.getByLabelText("Guide order"));
   expect(rail.querySelector(".rail-dir")).toBeTruthy();
 });

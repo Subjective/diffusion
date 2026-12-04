@@ -2295,8 +2295,36 @@ body.resizing * {
   font-size: 11.5px;
   white-space: nowrap;
 }
-.rail-run svg {
+.rail-run {
+  width: 100%;
+  border-radius: 8px;
+  text-align: left;
+}
+.rail-run:hover {
+  background: var(--hover);
+  color: var(--muted);
+}
+.rail-run.on {
+  background: var(--chip);
+}
+.rail-run.lit {
+  background: var(--hl);
+}
+/* The folder icon turns into a chevron on hover; a folded run keeps its chevron. */
+.rail-run .tw {
   flex: none;
+  display: inline-grid;
+}
+.rail-run .tw > * {
+  grid-area: 1 / 1;
+  display: inline-grid;
+}
+.rail-run .chev,
+.rail-run:hover .ico {
+  visibility: hidden;
+}
+.rail-run:hover .chev {
+  visibility: visible;
 }
 .rail-run .nm {
   min-width: 0;
