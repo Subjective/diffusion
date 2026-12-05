@@ -2,7 +2,6 @@ import {
   ChevronDown,
   ChevronRight,
   FileDiff as FileDiffIcon,
-  Folder,
   FolderTree,
   Search,
   SquareMinus,
@@ -271,20 +270,39 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
       const d = dirOf(p);
       if (d && d !== prev) {
         const [same, rest] = splitDir(d, prev);
+        // The run's files: up to the next folder change or the skippable rule.
+        let end = n + 1;
+        while (end < flat.length && end !== tail && dirOf(flat[end]) === d) end++;
+        const run = flat.slice(n, end);
+        const shut = !needle && !!toggled.get(`run:${d}`);
         rows.push(
-          <div key={`h:${n}`} className="rail-run" title={d}>
-            {ic(Folder, 12)}
+          <button
+            key={`h:${n}`}
+            type="button"
+            className={[
+              "rail-run",
+              shut && "shut",
+              shut && current && run.includes(current) && "on",
+              shut && run.some((f) => lit.has(f)) && "lit",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            title={d}
+            aria-expanded={!shut}
+            onClick={() => setToggled((m) => new Map(m).set(`run:${d}`, !shut))}
+          >
+            <span className="tw">{ic(shut ? ChevronRight : ChevronDown, 13)}</span>
             <span className="nm">
               <bdi>
                 {same && <span className="same">{same}</span>}
                 {rest}
               </bdi>
             </span>
-          </div>,
+          </button>,
         );
       }
       prev = d;
-      rows.push(fileRow(p, d ? 26 : 8));
+      if (!(d && !needle && toggled.get(`run:${d}`))) rows.push(fileRow(p, d ? 26 : 8));
     });
   } else walk(root, 0);
 
