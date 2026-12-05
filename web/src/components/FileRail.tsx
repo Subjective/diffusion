@@ -2,7 +2,6 @@ import {
   ChevronDown,
   ChevronRight,
   FileDiff as FileDiffIcon,
-  Folder,
   FolderTree,
   Search,
   SquareMinus,
@@ -292,10 +291,7 @@ export function FileRail({ files, order, skip, fileSteps, current, onPick }: Pro
             aria-expanded={!shut}
             onClick={() => setToggled((m) => new Map(m).set(`run:${d}`, !shut))}
           >
-            <span className="tw">
-              <span className="ico">{ic(shut ? ChevronRight : Folder, 12)}</span>
-              <span className="chev">{ic(shut ? ChevronRight : ChevronDown, 12)}</span>
-            </span>
+            <span className="tw">{ic(shut ? ChevronRight : ChevronDown, 13)}</span>
             <span className="nm">
               <bdi>
                 {same && <span className="same">{same}</span>}
