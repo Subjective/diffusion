@@ -1,3 +1,4 @@
+import type { FileScopes } from "./lib/scopes";
 import { errorText } from "./lib/sse";
 import type { GenerateJob, Guide, GuideVersion, Inbox, PRPayload, ReviewState, Target } from "./types";
 
@@ -27,6 +28,15 @@ export async function fetchFile(url: string, path: string): Promise<string> {
   const res = await fetch(`/api/file?url=${encodeURIComponent(url)}&path=${encodeURIComponent(path)}`);
   if (!res.ok) throw new Error(await errorText(res));
   return (await res.json()).text;
+}
+
+/** A file's functions and classes on each side of the diff, for pinning the ones in view while scrolling. */
+export async function fetchScopes(url: string, path: string, oldPath?: string | null): Promise<FileScopes> {
+  const q = new URLSearchParams({ url, path });
+  if (oldPath) q.set("old_path", oldPath);
+  const res = await fetch(`/api/scopes?${q}`);
+  if (!res.ok) throw new Error(await errorText(res));
+  return res.json();
 }
 
 /** Every file tracked at the head, for the navigator's all-files view. */

@@ -256,6 +256,85 @@ def definitions_in(path: str, source: bytes) -> list[tuple[str, Definition]]:
     return out
 
 
+_JS_SCOPES = {
+    "function_declaration",
+    "generator_function_declaration",
+    "function_expression",
+    "arrow_function",
+    "method_definition",
+    "class_declaration",
+    "abstract_class_declaration",
+    "interface_declaration",
+    "enum_declaration",
+    "internal_module",
+}
+_C_SCOPES = {"function_definition", "struct_specifier", "union_specifier", "enum_specifier"}
+# Nodes that open a scope worth pinning while its body scrolls by: declarations, and in JS/TS the callbacks
+# (`describe(…, () => {`, `useEffect(() => {`) that hold most of a file's code.
+_SCOPES: dict[str, set[str]] = {
+    "typescript": _JS_SCOPES,
+    "tsx": _JS_SCOPES,
+    "javascript": _JS_SCOPES,
+    "python": {"function_definition", "class_definition"},
+    "go": {"function_declaration", "method_declaration", "type_declaration", "func_literal"},
+    "rust": {"function_item", "impl_item", "trait_item", "struct_item", "enum_item", "mod_item"},
+    "csharp": {
+        "namespace_declaration",
+        "class_declaration",
+        "interface_declaration",
+        "struct_declaration",
+        "record_declaration",
+        "enum_declaration",
+        "method_declaration",
+        "constructor_declaration",
+        "property_declaration",
+        "local_function_statement",
+    },
+    "java": {
+        "class_declaration",
+        "interface_declaration",
+        "record_declaration",
+        "enum_declaration",
+        "method_declaration",
+        "constructor_declaration",
+    },
+    "kotlin": {"class_declaration", "object_declaration", "companion_object", "function_declaration"},
+    "c": _C_SCOPES,
+    "cpp": _C_SCOPES | {"class_specifier", "namespace_definition", "lambda_expression"},
+}
+
+
+@dataclass(frozen=True)
+class Scope:
+    line: int  # 1-based, the line that opens it
+    end: int
+    text: str  # that line
+
+
+def scopes_in(path: str, source: bytes) -> list[Scope]:
+    """Functions, classes and the like that span more than one line, outermost first, for pinning their first
+    line while their body scrolls by. Scopes opening on the same line count once, as the widest."""
+    lang = _EXT.get(PurePosixPath(path).suffix)
+    if not lang or len(source) > MAX_FILE_BYTES:
+        return []
+    kinds = _SCOPES[lang]
+    _, parser, _ = _lang(lang)
+    lines = source.decode(errors="replace").splitlines()
+    by_line: dict[int, int] = {}
+    stack = [parser.parse(source).root_node]
+    while stack:
+        n = stack.pop()
+        start, end = n.start_point.row, n.end_point.row
+        if end <= start:
+            continue
+        if n.type in kinds and end > by_line.get(start, -1):
+            by_line[start] = end
+        stack.extend(n.children)
+    return [
+        Scope(s + 1, e + 1, lines[s].rstrip() if s < len(lines) else "") for s, e in sorted(by_line.items())
+    ]
+
+
 class SymbolIndex:
     """Definitions in every tracked source file of a checkout, by name."""
 

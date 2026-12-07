@@ -97,6 +97,19 @@ async def test_definition_endpoint_finds_imported_definitions(setup):
     assert r.status_code == 400
 
 
+async def test_scopes_endpoint_gives_both_sides(setup):
+    client, *_ = setup
+    r = await client.get("/api/scopes", params={"url": URL, "path": "src/auth/session.ts"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["new"][0] == {"line": 4, "end": 25, "text": "export class SessionManager {"}
+    assert {"line": 13, "end": 15, "text": "  private schedule(at: number) {"} in body["new"]
+    assert body["old"][0]["line"] == 3 and body["old"][0]["end"] == 13
+    r = await client.get("/api/scopes", params={"url": URL, "path": "src/auth/types.ts", "old_path": "x"})
+    assert r.json()["old"] == []
+    assert (await client.get("/api/scopes", params={"url": URL, "path": "nope.ts"})).status_code == 404
+
+
 async def test_bad_url_is_400(setup):
     client, *_ = setup
     r = await client.get("/api/pr", params={"url": "nope"})

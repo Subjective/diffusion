@@ -41,7 +41,7 @@ from .github import GitHubError, PRRef, fetch_inbox, fetch_review_state, write_r
 from .pipeline import Prepared, prepare, target_ref
 from .repo import RepoError
 from .store import Store
-from .symbols import NAME, SymbolIndex
+from .symbols import NAME, SymbolIndex, scopes_in
 from .transcripts import find_transcript, merge, rewind_point, session_turns
 from .validate import DraftError, check
 
@@ -492,6 +492,26 @@ def create_app(deps: Deps | None = None) -> FastAPI:
         index = await symbol_index(url)
         found = await asyncio.to_thread(index.references, symbol, path)
         return {"symbol": symbol, "matches": [asdict(r) for r in found]}
+
+    @app.get("/api/scopes")
+    async def scopes(url: str, path: str, old_path: str | None = None) -> dict:
+        """The functions and classes of a file on either side of the diff (only the head's for a file the diff
+        doesn't change), for pinning the ones a line is in while scrolling."""
+        prep = await get_prepared(url)
+        changed = path in {f.path for f in prep.index.files}
+        if not changed and path not in await tracked(prep):
+            raise HTTPException(404, f"{path} isn't in this repository")
+        co = prep.checkout
+
+        def side(sha: str, p: str) -> list[dict]:
+            text = co.file_at(sha, p)
+            return [asdict(s) for s in scopes_in(p, text.encode())] if text else []
+
+        new, old = await asyncio.gather(
+            asyncio.to_thread(side, co.head_sha, path),
+            asyncio.to_thread(side, co.merge_base, old_path or path) if changed else asyncio.sleep(0, []),
+        )
+        return {"new": new, "old": old}
 
     @app.get("/api/around")
     async def around(url: str, path: str, line: int, end: int = 0) -> dict:

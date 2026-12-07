@@ -1,7 +1,7 @@
 import subprocess
 
 from diffusion.repo import git
-from diffusion.symbols import SymbolIndex, definitions_in
+from diffusion.symbols import SymbolIndex, definitions_in, scopes_in
 
 
 def names(path, src):
@@ -140,3 +140,18 @@ def test_references_skip_definitions_comments_and_other_languages(tmp_path):
     assert index.references("nothing", "web/app/view.ts") == []
     first, text = index.around("web/app/view.ts", 3, 3, 1)
     assert (first, text.splitlines()[0]) == (2, "const rowKeys = 1;")
+
+
+def _scopes(path: str, src: str) -> list[tuple[int, int]]:
+    return [(s.line, s.end) for s in scopes_in(path, src.encode())]
+
+
+def test_scopes_nest_and_skip_one_liners():
+    py = "@dec\nclass A:\n    def f(self):\n        return 1\n\n    def g(self): pass\n"
+    assert _scopes("a.py", py) == [(2, 6), (3, 4)]  # from the `class` line, not the decorator
+    ts = "export class A {\n  m() {\n    run(() => {\n      x();\n    });\n  }\n}\nconst f = () => 1;\n"
+    assert _scopes("a.tsx", ts) == [(1, 7), (2, 6), (3, 5)]
+    assert scopes_in("a.ts", ts.encode())[1].text == "  m() {"
+    go = "type S struct {\n\ta int\n}\n\nfunc (s S) M() {\n}\n"
+    assert _scopes("a.go", go) == [(1, 3), (5, 6)]
+    assert _scopes("notes.md", "# a\nb\n") == []
