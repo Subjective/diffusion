@@ -313,26 +313,55 @@ class Scope:
 
 def scopes_in(path: str, source: bytes) -> list[Scope]:
     """Functions, classes and the like that span more than one line, outermost first, for pinning their first
-    line while their body scrolls by. Scopes opening on the same line count once, as the widest."""
-    lang = _EXT.get(PurePosixPath(path).suffix)
-    if not lang or len(source) > MAX_FILE_BYTES:
+    line while their body scrolls by; for other languages, indented blocks. Scopes opening on the same line count
+    once, as the widest."""
+    suffix = PurePosixPath(path).suffix.lower()
+    lang = _EXT.get(suffix)
+    if len(source) > MAX_FILE_BYTES or (not lang and suffix in _PROSE):
         return []
-    kinds = _SCOPES[lang]
-    _, parser, _ = _lang(lang)
     lines = source.decode(errors="replace").splitlines()
     by_line: dict[int, int] = {}
-    stack = [parser.parse(source).root_node]
-    while stack:
-        n = stack.pop()
-        start, end = n.start_point.row, n.end_point.row
-        if end <= start:
-            continue
-        if n.type in kinds and end > by_line.get(start, -1):
-            by_line[start] = end
-        stack.extend(n.children)
+    if not lang:
+        for s, e in _by_indent(lines):
+            by_line[s] = max(e, by_line.get(s, -1))
+    else:
+        kinds = _SCOPES[lang]
+        _, parser, _ = _lang(lang)
+        stack = [parser.parse(source).root_node]
+        while stack:
+            n = stack.pop()
+            start, end = n.start_point.row, n.end_point.row
+            if end <= start:
+                continue
+            if n.type in kinds and end > by_line.get(start, -1):
+                by_line[start] = end
+            stack.extend(n.children)
     return [
         Scope(s + 1, e + 1, lines[s].rstrip() if s < len(lines) else "") for s, e in sorted(by_line.items())
     ]
+
+
+# Prose wraps and nests lists by indentation without opening scopes.
+_PROSE = frozenset({".md", ".mdx", ".markdown", ".txt", ".rst", ".adoc"})
+
+
+def _by_indent(lines: list[str]) -> list[tuple[int, int]]:
+    """For languages without a grammar (YAML, TOML, shell, …), as editors do: a line opens a scope when the next
+    non-blank line is indented further, and it runs to the last line indented further than it. 0-based rows."""
+    depth = [len(s) - len(s.lstrip()) if s.strip() else -1 for s in lines]
+    out: list[tuple[int, int]] = []
+    open_: list[int] = []  # lines whose scope hasn't closed yet
+    last = -1  # the last non-blank line so far
+    for i, d in enumerate([*depth, 0]):  # a sentinel closes what's still open
+        if d < 0:
+            continue
+        while open_ and depth[open_[-1]] >= d:
+            start = open_.pop()
+            if last > start:
+                out.append((start, last))
+        open_.append(i)
+        last = i
+    return out
 
 
 class SymbolIndex:

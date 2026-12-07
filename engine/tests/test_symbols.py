@@ -154,4 +154,10 @@ def test_scopes_nest_and_skip_one_liners():
     assert scopes_in("a.ts", ts.encode())[1].text == "  m() {"
     go = "type S struct {\n\ta int\n}\n\nfunc (s S) M() {\n}\n"
     assert _scopes("a.go", go) == [(1, 3), (5, 6)]
-    assert _scopes("notes.md", "# a\nb\n") == []
+    assert _scopes("notes.md", "- a\n  - b\n") == []
+
+
+def test_other_languages_fall_back_to_indentation():
+    yaml = "a:\n  b:\n    c: 1\n\n  d: 2\ne: 3\n"
+    assert [(s.text, s.end) for s in scopes_in("x.yaml", yaml.encode())] == [("a:", 5), ("  b:", 3)]
+    assert _scopes("Makefile", "x:\n\tcc a\n\tcc b\n") == [(1, 3)]
