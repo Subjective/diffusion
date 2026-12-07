@@ -23,10 +23,12 @@ export async function fetchGuide(url: string, v: number): Promise<Guide> {
   return res.json();
 }
 
-export async function fetchFile(url: string, path: string): Promise<string> {
+/** A file at the head, and the scopes (classes, functions) its lines sit in, as 1-based [first, last] lines. */
+export async function fetchFile(url: string, path: string): Promise<{ text: string; scopes: [number, number][] }> {
   const res = await fetch(`/api/file?url=${encodeURIComponent(url)}&path=${encodeURIComponent(path)}`);
   if (!res.ok) throw new Error(await errorText(res));
-  return (await res.json()).text;
+  const { text, scopes } = await res.json();
+  return { text, scopes: scopes ?? [] };
 }
 
 /** Every file tracked at the head, for the navigator's all-files view. */

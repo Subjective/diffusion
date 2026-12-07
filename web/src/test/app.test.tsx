@@ -11,7 +11,10 @@ vi.mock("../api", () => ({
   fetchPR: vi.fn(async () => payload),
   fetchVersions: vi.fn(async () => ({ head_sha: payload.pr.head_sha, versions: payload.versions })),
   fetchGuide: vi.fn(),
-  fetchFile: vi.fn(async () => Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join("\n")),
+  fetchFile: vi.fn(async () => ({
+    text: Array.from({ length: 40 }, (_, i) => `line ${i + 1}`).join("\n"),
+    scopes: [],
+  })),
   fetchTree: vi.fn(async () => [
     "README.md",
     "docs/guide.md",

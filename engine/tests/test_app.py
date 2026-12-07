@@ -75,6 +75,7 @@ async def test_file_endpoint_serves_any_tracked_file_at_head(setup):
     r = await client.get("/api/file", params={"url": URL, "path": "src/auth/types.ts"})
     assert r.status_code == 200
     assert r.json()["text"].count("expiresAt") == 1
+    assert all(a < b for a, b in r.json()["scopes"])
     # files outside the diff open in tabs; paths the head doesn't track don't
     tree = (await client.get("/api/tree", params={"url": URL})).json()["files"]
     assert "src/auth/types.ts" in tree and tree == sorted(tree)

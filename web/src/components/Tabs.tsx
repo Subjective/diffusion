@@ -2,6 +2,7 @@ import { FileCode, GitCompare, LoaderCircle, Pin, X } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { highlightLines, type LineTokens, langFor } from "../lib/highlight";
 import { rowKey } from "../lib/refs";
+import { useStickyScopes } from "../lib/scopes";
 import { tip } from "../lib/tips";
 import { loadFile } from "../lib/useFileLines";
 import { useApp } from "../store";
@@ -9,6 +10,7 @@ import type { Thread } from "../types";
 import { useUI } from "../ui";
 import { DiffRow, type Dot } from "./FileDiff";
 import { ic } from "./icons";
+import { ScopeStack } from "./ScopeStack";
 import { fileThreadLayout } from "./Threads";
 
 const base = (path: string) => path.slice(path.lastIndexOf("/") + 1);
@@ -93,6 +95,7 @@ export function FileView({
   const [tokens, setTokens] = useState<LineTokens[]>([]);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  useStickyScopes(scroller, "file", lines != null);
 
   useEffect(() => {
     let live = true;
@@ -186,6 +189,7 @@ export function FileView({
                 </button>
               )}
             </div>
+            {lines && <ScopeStack view="file" path={path} />}
             {th.top.length > 0 && <div className="file-th">{th.top}</div>}
             {lines ? (
               <table className="diff">

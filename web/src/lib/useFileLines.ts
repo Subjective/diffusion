@@ -11,17 +11,27 @@ export interface FileLines {
   tokens: LineTokens[];
 }
 
-const cache = new Map<string, Promise<string[]>>();
+export interface FileText {
+  lines: string[];
+  /** Classes, functions and the like, as 1-based [first, last] lines, in file order. */
+  scopes: [number, number][];
+}
 
-export function loadFile(url: string, path: string): Promise<string[]> {
+const cache = new Map<string, Promise<FileText>>();
+
+export function loadText(url: string, path: string): Promise<FileText> {
   const k = `${url}\n${path}`;
   let p = cache.get(k);
   if (!p) {
-    p = fetchFile(url, path).then(splitLines);
+    p = fetchFile(url, path).then(({ text, scopes }) => ({ lines: splitLines(text), scopes }));
     p.catch(() => cache.delete(k));
     cache.set(k, p);
   }
   return p;
+}
+
+export function loadFile(url: string, path: string): Promise<string[]> {
+  return loadText(url, path).then((t) => t.lines);
 }
 
 /** `request()` starts the fetch; `file` is null until it lands, `error` set if it failed. */

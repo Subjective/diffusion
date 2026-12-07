@@ -12,6 +12,7 @@ import { Fragment, type ReactNode, type RefObject, useEffect, useMemo, useRef, u
 import { backStack, wordAtPoint } from "../lib/definition";
 import { estimateRows, focusScrollTop, measureRows, mergeSpans } from "../lib/focus";
 import { indexFiles, rowKey, rowsForRef } from "../lib/refs";
+import { useStickyScopes } from "../lib/scopes";
 import { tip } from "../lib/tips";
 import { usePopover } from "../lib/usePopover";
 import { useReview } from "../review";
@@ -76,6 +77,7 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
   const scroller = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<string | null>(null);
   const tab = useUI((s) => s.tab);
+  useStickyScopes(scroller, "diff", tab == null);
 
   const idx = useMemo(() => indexFiles(files), [files]);
   // A file is skippable when all of it is (a lockfile), not when the guide skips one hunk of it (an import).

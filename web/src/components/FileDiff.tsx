@@ -19,6 +19,7 @@ import { useUI } from "../ui";
 import { Counts } from "./Counts";
 import { ic, SKIP_ICON } from "./icons";
 import { PeekRow } from "./Peek";
+import { ScopeStack } from "./ScopeStack";
 
 export interface Dot {
   step: number;
@@ -134,6 +135,7 @@ export const FileDiff = memo(function FileDiff({ file, steps, gutter }: Props) {
           {ic(viewed ? CircleCheck : Circle, 15)}
         </button>
       </div>
+      {!collapsed && <ScopeStack view="diff" path={file.path} />}
       {!collapsed && gutter.top?.has(file.path) && <div className="file-th">{gutter.top.get(file.path)}</div>}
       {!collapsed && (
         <div className="file-b">

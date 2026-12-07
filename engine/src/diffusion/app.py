@@ -40,6 +40,7 @@ from .generate import Jobs, generate_request, uv_dirs
 from .github import GitHubError, PRRef, fetch_inbox, fetch_review_state, write_review
 from .pipeline import Prepared, prepare, target_ref
 from .repo import RepoError
+from .scopes import scopes_in
 from .store import Store
 from .symbols import NAME, SymbolIndex
 from .transcripts import find_transcript, merge, rewind_point, session_turns
@@ -461,7 +462,8 @@ def create_app(deps: Deps | None = None) -> FastAPI:
             raise HTTPException(404, f"{path} doesn't exist at the head commit")
         if len(text) > MAX_FILE_CHARS:
             raise HTTPException(413, f"{path} is too large to show in full")
-        return {"path": path, "text": text}
+        scopes = await asyncio.to_thread(scopes_in, path, text)
+        return {"path": path, "text": text, "scopes": scopes}
 
     async def symbol_index(url: str) -> SymbolIndex:
         root = (await get_prepared(url)).checkout.worktree
