@@ -9,6 +9,7 @@ import type { Thread } from "../types";
 import { useUI } from "../ui";
 import { DiffRow, type Dot } from "./FileDiff";
 import { ic } from "./icons";
+import { StickyScopes } from "./StickyScopes";
 import { fileThreadLayout } from "./Threads";
 
 const base = (path: string) => path.slice(path.lastIndexOf("/") + 1);
@@ -151,6 +152,7 @@ export function FileView({
   return (
     <div className="diffwrap fileview">
       <div className="file-scroll" ref={scroller} onClickCapture={onNav}>
+        <StickyScopes scroller={scroller} />
         <div className="files">
           <div className="file" data-path={path}>
             <div className="file-h">

@@ -58,8 +58,11 @@ class Checkout:
         return [p for p in out.split("\0") if p]
 
     def file_at_head(self, path: str) -> str | None:
+        return self.file_at(self.head_sha, path)
+
+    def file_at(self, sha: str, path: str) -> str | None:
         try:
-            return git("show", f"{self.head_sha}:{path}", cwd=self.worktree)
+            return git("show", f"{sha}:{path}", cwd=self.worktree)
         except RepoError:
             return None
 

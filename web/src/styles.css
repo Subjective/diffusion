@@ -1031,6 +1031,30 @@ svg.dim .m-region {
   height: 1px;
 }
 
+/* Sticky scopes: a zero-height layer stuck to the top of the scroller, holding the pinned scope lines. */
+.scopes-layer {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  height: 0;
+}
+.scopes {
+  position: absolute;
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow:
+    0 1px 0 var(--border),
+    0 6px 8px -8px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.scopes tr {
+  position: relative;
+  background: var(--bg);
+}
+.scopes tr:hover td {
+  background-image: linear-gradient(var(--hl), var(--hl));
+}
+
 table.diff {
   width: max-content;
   min-width: 100%;

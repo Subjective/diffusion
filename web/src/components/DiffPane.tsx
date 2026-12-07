@@ -22,6 +22,7 @@ import { type AskComment, commentRows } from "./Comments";
 import { type Dot, FileDiff, type Gutter } from "./FileDiff";
 import { FileRail, fileInView, treeOrder } from "./FileRail";
 import { ic } from "./icons";
+import { StickyScopes } from "./StickyScopes";
 import { FileView, TabBar } from "./Tabs";
 import { checkThreads, pendingThreads, ThreadsPopover, threadLayout } from "./Threads";
 
@@ -367,6 +368,7 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
         {/* Kept mounted behind a file tab, so the diff keeps its place. */}
         <div className="diffwrap" hidden={tab != null}>
           <div className="diff-scroll" ref={scroller} onClickCapture={onNavClick}>
+            <StickyScopes scroller={scroller} />
             <div className={`files${hideSkip ? " hide-skip" : ""}`}>
               {ordered.map((f) => (
                 <FileDiff key={f.path} file={f} steps={fileSteps.get(f.path) ?? []} gutter={gutter} />
