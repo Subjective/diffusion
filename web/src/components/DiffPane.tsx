@@ -19,7 +19,7 @@ import { useApp } from "../store";
 import type { FileDiff as FD, Guide, Ref, Thread } from "../types";
 import { diffActivity, markDiffActivity, useUI } from "../ui";
 import { type AskComment, commentRows } from "./Comments";
-import { type Dot, FileDiff, type Gutter } from "./FileDiff";
+import { AskButton, type Dot, FileDiff, type Gutter } from "./FileDiff";
 import { FileRail, fileInView, treeOrder } from "./FileRail";
 import { ic } from "./icons";
 import { StickyScopes } from "./StickyScopes";
@@ -276,6 +276,7 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
       onMouseDown={markDiffActivity}
       onKeyDown={markDiffActivity}
     >
+      <AskButton />
       <div className="toolbar">
         <button type="button" className={`icon-btn sm${rail ? " on" : ""}`} {...tip("Files")} onClick={toggleRail}>
           {ic(PanelLeft, 15)}
@@ -371,7 +372,7 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
             <StickyScopes scroller={scroller} />
             <div className={`files${hideSkip ? " hide-skip" : ""}`}>
               {ordered.map((f) => (
-                <FileDiff key={f.path} file={f} steps={fileSteps.get(f.path) ?? []} gutter={gutter} />
+                <FileDiff key={f.path} file={f} steps={fileSteps.get(f.path) ?? NO_STEPS} gutter={gutter} />
               ))}
             </div>
           </div>
@@ -383,6 +384,8 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
 }
 
 const NO_THREADS: Thread[] = [];
+// One empty list for files outside every step, so they don't re-render each time the diff pane does.
+const NO_STEPS: number[] = [];
 const NO_MARKS: { top: number; height: number }[] = [];
 
 /** Two sets of rows under lines, as one: both kinds under a line that has both. */

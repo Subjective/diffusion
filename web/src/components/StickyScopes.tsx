@@ -75,28 +75,55 @@ function lineOf(tr: HTMLElement, side: Side): number | null {
   return null;
 }
 
+/** The file showing at the top of the scroller: the files' own list, not a hit test, which walks every element under
+ *  the point and runs on every frame while scrolling. */
+function fileAt(p: HTMLElement, y: number): HTMLElement | null {
+  for (const f of p.querySelector(".files")?.children ?? []) {
+    const r = f.getBoundingClientRect();
+    if (r.height && r.bottom > y) return r.top <= y ? (f as HTMLElement) : null;
+  }
+  return null;
+}
+
+/** Index of the row at `y` in `rows`, by binary search on their (already laid out) positions; -1 above the first. */
+function rowIndexAt(rows: HTMLCollectionOf<HTMLTableRowElement>, y: number): number {
+  let lo = 0;
+  let hi = rows.length - 1;
+  let at = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (rows[mid].getBoundingClientRect().top <= y) {
+      at = mid;
+      lo = mid + 1;
+    } else hi = mid - 1;
+  }
+  return at;
+}
+
 function measure(p: HTMLElement, layer: HTMLElement, get: (path: string) => Loaded | null): Pin | null {
   const pr = p.getBoundingClientRect();
   if (!pr.height) return null;
-  const lr = layer.getBoundingClientRect();
-  const f = document
-    .elementsFromPoint(pr.left + pr.width / 2, pr.top + 1)
-    .map((e) => e.closest<HTMLElement>(".file"))
-    .find((e) => e && p.contains(e));
+  const f = fileAt(p, pr.top + 1);
   const path = f?.dataset.path;
   const head = f?.querySelector(".file-h");
-  if (!f || !path || !head || f.classList.contains("collapsed")) return null;
+  const body = f?.querySelector<HTMLTableSectionElement>("table.diff > tbody");
+  if (!f || !path || !head || !body || f.classList.contains("collapsed")) return null;
   const loaded = get(path);
   if (!loaded) return null;
+  const lr = layer.getBoundingClientRect();
   const fr = f.getBoundingClientRect();
   const hb = head.getBoundingClientRect().bottom;
-  const rowAt = (k: number) => {
-    for (const e of document.elementsFromPoint(fr.left + 120, hb + k * ROW + 1)) {
-      const tr = e.closest<HTMLElement>("tr");
-      if (tr && f.contains(tr)) return tr;
-    }
-    return null;
-  };
+  const rows = body.rows;
+  // The row under each pinned row's top edge, walking down from the first: they're adjacent, so one search does.
+  const start = rowIndexAt(rows, hb + 1);
+  if (start < 0) return null;
+  const under: (HTMLTableRowElement | null)[] = [];
+  for (let k = 0, i = start; k < MAX; k++) {
+    const y = hb + k * ROW + 1;
+    while (i < rows.length && rows[i].getBoundingClientRect().bottom <= y) i++;
+    under.push(i < rows.length && rows[i].getBoundingClientRect().top <= y ? rows[i] : null);
+  }
+  const rowAt = (k: number) => under[k] ?? null;
   const first = rowAt(0);
   if (!first) return null;
   const side: Side = lineOf(first, "new") == null ? "old" : "new";
@@ -110,8 +137,23 @@ function measure(p: HTMLElement, layer: HTMLElement, get: (path: string) => Load
   );
   if (!scopes.length) return null;
   const last = scopes[scopes.length - 1];
-  const end = f.querySelector(`tr.ln[data-${side}="${last.end}"]`);
-  const shift = end ? Math.min(0, Math.round(end.getBoundingClientRect().bottom - (hb + scopes.length * ROW))) : 0;
+  // The innermost scope slides up once its last line is within the pinned rows. That line is either at or above the
+  // first row (when the rows from it down have no line on this side), or further down.
+  const bottom = hb + scopes.length * ROW;
+  let end: HTMLTableRowElement | null = null;
+  for (let i = start; i >= 0 && !end; i--) {
+    const n = rows[i].dataset[side];
+    if (n) {
+      if (+n === last.end) end = rows[i];
+      break;
+    }
+  }
+  for (let i = start + 1; i < rows.length && !end; i++) {
+    const r = rows[i];
+    if (r.getBoundingClientRect().top >= bottom) break;
+    if (r.dataset[side] === `${last.end}`) end = r;
+  }
+  const shift = end ? Math.min(0, Math.round(end.getBoundingClientRect().bottom - bottom)) : 0;
   return {
     path,
     side,
