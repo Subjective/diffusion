@@ -27,6 +27,11 @@ test("bubble drag and text selection open the ask popup after a delayed load", a
 
   const rows = [...document.querySelectorAll<HTMLElement>('tr.ln[data-file="src/auth/session.ts"]')];
   Object.defineProperty(document, "elementFromPoint", { value: () => rows[3], configurable: true });
+  // One ask button, in the line under the mouse.
+  fireEvent.mouseOver(rows[0]);
+  fireEvent.mouseOver(rows[1]);
+  expect(document.querySelectorAll(".ask-btn")).toHaveLength(1);
+  expect(rows[1].querySelector(".ask-btn")).toBeTruthy();
   fireEvent.mouseDown(rows[1].querySelector(".ask-btn")!, { button: 0, clientX: 300, clientY: 100 });
   fireEvent.mouseMove(window, { clientX: 300, clientY: 140 });
   fireEvent.mouseUp(window, { clientX: 300, clientY: 140 });

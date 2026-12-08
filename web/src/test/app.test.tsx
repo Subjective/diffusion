@@ -615,6 +615,7 @@ test("writing: reply, resolve, edit your own, comment from the line popup, and s
   // the line popup: Tab switches to commenting, ↵ adds it to your review
   const rows = [...document.querySelectorAll<HTMLElement>('tr.ln[data-file="src/auth/session.ts"]')];
   Object.defineProperty(document, "elementFromPoint", { value: () => rows[2], configurable: true });
+  fireEvent.mouseOver(rows[1]);
   fireEvent.mouseDown(rows[1].querySelector(".ask-btn")!, { button: 0, clientX: 300, clientY: 100 });
   fireEvent.mouseUp(window, { clientX: 300, clientY: 120 });
   await waitFor(() => expect(document.querySelector(".ask-pop")).toBeTruthy());

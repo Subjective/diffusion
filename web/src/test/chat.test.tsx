@@ -217,6 +217,7 @@ test("drag bubble across lines → popup → queue two → badges → send → l
   Object.defineProperty(document, "elementFromPoint", { value: () => pointAt, configurable: true });
 
   // drag from row 4 to row 6
+  fireEvent.mouseOver(rows[4]);
   fireEvent.mouseDown(rows[4].querySelector(".ask-btn")!, { button: 0, clientX: 300, clientY: 100 });
   fireEvent.mouseMove(window, { clientX: 300, clientY: 160 });
   expect(document.querySelectorAll("tr.sel").length).toBeGreaterThanOrEqual(3);

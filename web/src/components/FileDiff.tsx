@@ -9,6 +9,7 @@ import {
   UnfoldVertical,
 } from "lucide-react";
 import { Fragment, memo, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { type Gap, gapsOf, type Reveal, STEP, shownLines } from "../lib/expand";
 import { highlightHunk, type LineTokens, langFor } from "../lib/highlight";
 import { rowKey, rowsOfHunk } from "../lib/refs";
@@ -368,8 +369,31 @@ function ContextRow({
   );
 }
 
-/** One element for every row, so re-rendering a row doesn't rebuild its icon. */
 const ASK_ICON = ic(MessageCircle, 12);
+
+/** The ask button, in the line under the mouse. One button moves from line to line instead of one in every line:
+ *  on a large diff those were a third of the page's elements, and of the work of every scrolled frame. */
+export function AskButton() {
+  const [cell, setCell] = useState<Element | null>(null);
+  useEffect(() => {
+    const over = (e: MouseEvent) => {
+      // While dragging out a range, it stays on the line the drag started from.
+      if (document.body.classList.contains("dragging")) return;
+      const c = (e.target as Element).closest?.("tr.ln")?.querySelector(":scope > td.code");
+      if (c) setCell(c);
+    };
+    document.addEventListener("mouseover", over);
+    return () => document.removeEventListener("mouseover", over);
+  }, []);
+  return cell
+    ? createPortal(
+        <button type="button" className="ask-btn" {...tip("Ask")} tabIndex={-1}>
+          {ASK_ICON}
+        </button>,
+        cell,
+      )
+    : null;
+}
 
 interface RowProps {
   rk: string;
@@ -452,9 +476,6 @@ export const DiffRow = memo(function DiffRow({
         <td className="no">{old ?? ""}</td>
         <td className="no">{nw ?? ""}</td>
         <td className="code">
-          <button type="button" className="ask-btn" {...tip("Ask")} tabIndex={-1}>
-            {ASK_ICON}
-          </button>
           <span className="sg">{sign}</span>
           <span className="src">
             {tokens
