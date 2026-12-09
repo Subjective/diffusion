@@ -950,15 +950,17 @@ svg.dim .m-region {
   margin-bottom: 12px;
   background: var(--bg);
 }
+/* Stuck 1px above the scroller's edge, its extra top pixel tucked under it: a file sitting on a half pixel
+   can't leave a sliver of code showing above the header. */
 .file-h {
   position: sticky;
-  top: 0;
+  top: -1px;
   z-index: 3;
-  height: 40px;
+  height: 41px;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 8px 0 10px;
+  padding: 1px 8px 0 10px;
   background: var(--panel);
   border-bottom: 1px solid var(--border);
   cursor: pointer;
@@ -2529,6 +2531,8 @@ tr.gap td.exp {
   width: 36px;
   height: 26px;
   display: inline-grid;
+  /* off the text baseline, which would make the row 26.5px and every file below it sit on a half pixel */
+  vertical-align: top;
   place-items: center;
   color: var(--muted);
 }
