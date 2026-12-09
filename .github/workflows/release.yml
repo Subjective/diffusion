@@ -1,17 +1,46 @@
 name: Release
 
-# Push a tag matching the package version (engine/pyproject.toml), e.g. `git tag v0.1.0 && git push origin v0.1.0`.
-# Publishes the wheel (UI included) to PyPI, so `uvx --from diffusion-review diffusion` works with no checkout,
-# and attaches it to a GitHub release.
+# Bumping `version` in engine/pyproject.toml on main releases it: the wheel (UI included) goes to PyPI, so
+# `uvx --from diffusion-review diffusion` works with no checkout, then tag vX.Y.Z and a GitHub release are made.
+# A version that already has its tag is skipped.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [engine/pyproject.toml, .github/workflows/release.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the version and look for its tag
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' engine/pyproject.toml)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already tagged"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.release == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -22,13 +51,11 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-      - name: Check the tag matches the package version
+      - name: Check every version pin matches
+        working-directory: engine
         run: |
-          version=$(sed -n 's/^version = "\(.*\)"/\1/p' engine/pyproject.toml)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::tag $GITHUB_REF_NAME does not match engine/pyproject.toml version $version"
-            exit 1
-          fi
+          uv lock --check
+          uv run pytest tests/test_release.py
       - run: make wheel
       - name: Smoke-test the wheel serves the UI
         run: |
@@ -44,7 +71,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # PyPI trusted publishing: register this repo, this workflow (release.yml) and this environment as a
+    # PyPI trusted publishing: this repo, this workflow (release.yml) and this environment are registered as a
     # trusted publisher for `diffusion-review` on pypi.org. No API token is stored.
     environment: pypi
     permissions:
@@ -55,10 +82,12 @@ jobs:
           name: dist
           path: dist
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
-      - run: uv publish --trusted-publishing always dist/*
+      # --check-url skips files PyPI already has, so a rerun after a later failure doesn't stop here.
+      - run: uv publish --trusted-publishing always --check-url https://pypi.org/simple/ dist/*
 
+  # Tagging last means a failed run leaves no tag, so pushing a fix or rerunning releases the same version.
   github-release:
-    needs: build
+    needs: [check, pypi]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -68,6 +97,7 @@ jobs:
         with:
           name: dist
           path: dist
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.whl --repo "$GITHUB_REPOSITORY" --generate-notes
+      - run: gh release create "v$VERSION" dist/*.whl --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY" --generate-notes
         env:
+          VERSION: ${{ needs.check.outputs.version }}
           GH_TOKEN: ${{ github.token }}

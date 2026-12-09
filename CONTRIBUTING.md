@@ -60,7 +60,6 @@ cd engine && uv run pytest -m live
 ## Releasing
 
 Bump `version` in `engine/pyproject.toml`, the `plugin.json` files under `plugins/diffusion/`, and the
-`diffusion-review==` pin in the review skill (a test checks they match), merge, then push
-a matching tag: `git tag v0.2.0 && git push origin v0.2.0`. The `Release` workflow builds the wheel with the UI,
-publishes it to PyPI as `diffusion-review` (trusted publishing, from the `pypi` environment), and attaches it to a
-GitHub release.
+`diffusion-review==` pin in the review skill (a test checks they match), and merge. The `Release` workflow sees the new
+version on `main`, builds the wheel with the UI, publishes it to PyPI as `diffusion-review` (trusted publishing, from
+the `pypi` environment), then tags `vX.Y.Z` and attaches the wheel to a GitHub release.
