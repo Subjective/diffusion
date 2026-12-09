@@ -168,7 +168,7 @@ export const FileDiff = memo(function FileDiff({ file, steps, gutter }: Props) {
 /** A file's height before it first renders, for content-visibility: header, then a header row and lines per
  *  hunk. Jumps re-aim once they land, so this only needs to be close. */
 function estimateHeight(file: FD, collapsed: boolean): number {
-  const header = 42;
+  const header = 43;
   if (collapsed) return header;
   return header + file.hunks.reduce((n, h) => n + 26 + 20 * h.lines.length, 0);
 }
