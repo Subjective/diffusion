@@ -59,13 +59,17 @@ invent paths or line numbers.
     with substeps can leave its own `refs` empty.
   - Every non-trivial change in scope must appear in some step. A change may appear in several steps with
     different line ranges.
-- `views`: one diagram of how the change fits together, which the reviewer can open as a map. 4–12 `box`
-  blocks for the main functions, types or components (labels like `refresh()`), grouped by `region` blocks
-  (a file, class or module) through `parent`. Each box cites the lines it stands for in `refs` and names its
-  `step`; a box for unchanged code that helps explain the change has no `refs`. `arrows` show how control or
-  data moves (`call`, `data`, `event`, `error`; labels ≤ 2 words). `scenes` walk the view outside-in: usually
-  one per step (with `step`), each lighting the blocks it is about, then a last one on the blocks your `bug`
-  and `check` comments sit on. Leave `views` out when the change has no meaningful structure.
+- `views`: one diagram of how the change fits together, which the reviewer can open as a map. 4–12 `box` blocks
+  for the main files, functions or components, grouped by `region` blocks (a package, module or system) through
+  `parent`. A box's `label` is its title (code in backticks, or a few file names); its `text` says what it does
+  in a sentence or a short `- ` list, so the map reads on its own. Each box cites the lines it stands for in
+  `refs` and names its `step`; a box for unchanged code or another system has no `refs`. When a grouping helps
+  the explanation (new and changed files, client and server, tests), color boxes by it and name each color in
+  `legend`. `arrows` show how control or data moves (`call`, `data`, `event`, `error`), labelled with a few
+  words or the call itself, and cite the call site in `refs` when it changed, so the reviewer can open it. Set
+  `direction` to `right` when the flow reads better across. `scenes` walk the view outside-in: usually one per
+  step (with `step`), each lighting the blocks it is about, then a last one on the blocks your `bug` and `check`
+  comments sit on. Leave `views` out when the change has no meaningful structure.
 - `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Lockfiles,
   snapshots, generated, vendored, binary and rename-only files are detected already.
 

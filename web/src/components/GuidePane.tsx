@@ -15,7 +15,6 @@ import {
   Zap,
 } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { layoutView } from "../lib/layout";
 import { readingOrder, refsOf, refsTarget, useHunkIndex, useStepLinking } from "../lib/linking";
 import { Inline } from "../lib/md";
 import { GUIDE_W, startResize } from "../lib/panes";
@@ -30,7 +29,7 @@ import { Counts } from "./Counts";
 import { treeOrder } from "./FileRail";
 import { GenerateCard } from "./Generate";
 import { ic, SKIP_ICON, STEP_ICON } from "./icons";
-import { MapCanvas } from "./MapCanvas";
+import { MapCanvas, useViewLayout } from "./MapCanvas";
 
 export interface GuidePaneProps {
   onAskStep?: (step: Step) => void;
@@ -98,13 +97,14 @@ function GuideBody({ onAskStep }: GuidePaneProps) {
 function MiniMap() {
   const view = useApp((s) => s.guide?.views?.[0]);
   const idx = useHunkIndex();
-  const layout = useMemo(() => (view ? layoutView(view) : null), [view]);
+  const [layout, measure] = useViewLayout(view, idx, true);
   const step = useUI((s) => s.hoverStep ?? s.pinStep);
   const lit = useMemo(() => {
     const ids = view?.blocks.filter((b) => b.step != null && b.step === step).map((b) => b.id);
     return ids?.length ? new Set(ids) : null;
   }, [view, step]);
-  if (!view || !layout) return null;
+  if (!view) return null;
+  if (!layout) return <div className="mini-map">{measure}</div>;
   return (
     <section className="sec">
       <div className="sec-h">
@@ -120,7 +120,9 @@ function MiniMap() {
         </button>
       </div>
       <div className="mini-map" onMouseLeave={() => useUI.getState().setHover([])}>
+        {measure}
         <MapCanvas
+          compact
           layout={layout}
           idx={idx}
           lit={lit}

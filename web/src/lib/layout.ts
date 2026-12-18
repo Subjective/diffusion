@@ -9,6 +9,8 @@ export interface Box {
 }
 export interface PlacedBlock extends Block, Box {}
 export interface PlacedArrow extends Arrow {
+  /** Its index in the view's arrows. */
+  i: number;
   points: { x: number; y: number }[];
   labelPos?: { x: number; y: number };
 }
@@ -19,24 +21,65 @@ export interface Layout {
   height: number;
 }
 
+export type Size = { w: number; h: number };
+
 const BOX_H = 36;
-const CHAR_W = 7.6; // 12.5px mono
+const CHAR_W = 7.2; // 12.5px, about
 const PAD = 28;
 const BADGE = 26; // step number
 const REGION_LABEL = 22; // room above a region's boxes for its name
+const LINE_H = 18; // a line of a block's text
 
-export const boxWidth = (b: Block) => Math.round(PAD + (b.step != null ? BADGE : 0) + b.label.length * CHAR_W);
+/** Markdown marks the reader doesn't see, for sizing and plain SVG text. */
+export const plain = (md: string) => md.replace(/`|\*\*|__/g, "");
+/** Whether a box shows its text: always on the map, never on the mini map. */
+export const isRich = (b: Block, compact = false) => !compact && b.kind === "box" && !!b.text?.trim();
+/** A rich box's width grows with how much it says. */
+export function richWidth(b: Block) {
+  const words = (b.text ?? "").split(/\s+/).filter(Boolean).length;
+  return words <= 16 ? 220 : words <= 32 ? 260 : 300;
+}
+export const boxWidth = (b: Block) => Math.round(PAD + (b.step != null ? BADGE : 0) + plain(b.label).length * CHAR_W);
 
-/** Top-to-bottom layered layout; regions are dagre clusters around their boxes. Coordinates are top-left for
- *  blocks, absolute for arrow points. */
-export function layoutView(view: View): Layout {
+/** A box's size when it hasn't been measured (tests, or before the DOM has it). */
+export function estimate(b: Block, compact = false): Size {
+  if (!isRich(b, compact)) return { w: boxWidth(b), h: BOX_H };
+  const w = richWidth(b);
+  const perLine = Math.floor((w - 28) / 6.4);
+  const lines = (b.text ?? "").split("\n").reduce((n, l) => n + Math.max(1, Math.ceil(plain(l).length / perLine)), 0);
+  return { w, h: 30 + 10 + lines * LINE_H + 22 };
+}
+
+export interface LayoutOptions {
+  /** Measured box sizes by id; missing or empty ones are estimated. */
+  sizes?: Map<string, Size>;
+  /** Titles only, as on the mini map. */
+  compact?: boolean;
+}
+
+/** Layered layout, top-to-bottom or left-to-right; regions are dagre clusters around their boxes. Coordinates are
+ *  top-left for blocks, absolute for arrow points. */
+export function layoutView(view: View, { sizes, compact = false }: LayoutOptions = {}): Layout {
   const g = new dagre.graphlib.Graph({ multigraph: true, compound: true });
-  g.setGraph({ rankdir: "TB", nodesep: 28, ranksep: 56, edgesep: 12, marginx: 16, marginy: 16 + REGION_LABEL });
+  const right = view.direction === "right";
+  const rich = view.blocks.some((b) => isRich(b, compact));
+  g.setGraph({
+    rankdir: right ? "LR" : "TB",
+    nodesep: rich ? 36 : 28,
+    ranksep: right ? 96 : rich ? 64 : 56,
+    edgesep: 12,
+    marginx: 16,
+    marginy: 16 + REGION_LABEL,
+  });
   g.setDefaultEdgeLabel(() => ({}));
   const regions = new Set(view.blocks.filter((b) => b.kind === "region").map((b) => b.id));
   for (const b of view.blocks) {
     if (b.kind === "region") g.setNode(b.id, { paddingTop: REGION_LABEL + 10, paddingBottom: 14, paddingX: 14 });
-    else g.setNode(b.id, { width: boxWidth(b), height: BOX_H });
+    else {
+      const m = sizes?.get(b.id);
+      const { w, h } = m?.w && m.h ? m : estimate(b, compact);
+      g.setNode(b.id, { width: w, height: h });
+    }
   }
   for (const b of view.blocks) if (b.parent && regions.has(b.parent)) g.setParent(b.id, b.parent);
   view.arrows.forEach((a, i) => {
@@ -45,7 +88,7 @@ export function layoutView(view: View): Layout {
     g.setEdge(
       a.from,
       a.to,
-      { width: a.label ? a.label.length * 6.6 + 8 : 0, height: a.label ? 14 : 0, labelpos: "c" },
+      { width: a.label ? plain(a.label).length * 6.6 + 8 : 0, height: a.label ? 14 : 0, labelpos: "c" },
       String(i),
     );
   });
@@ -72,12 +115,12 @@ export function layoutView(view: View): Layout {
   view.arrows.forEach((a, i) => {
     const d = g.edge({ v: a.from, w: a.to, name: String(i) });
     if (d) {
-      arrows.push({ ...a, points: d.points, labelPos: a.label && d.x != null ? { x: d.x, y: d.y } : undefined });
+      arrows.push({ ...a, i, points: d.points, labelPos: a.label && d.x != null ? { x: d.x, y: d.y } : undefined });
       return;
     }
     const s = at.get(a.from);
     const t = at.get(a.to);
-    if (s && t && s !== t) arrows.push({ ...a, points: straight(s, t) });
+    if (s && t && s !== t) arrows.push({ ...a, i, points: straight(s, t) });
   });
   const graph = g.graph();
   return { blocks, arrows, width: graph.width ?? 0, height: graph.height ?? 0 };

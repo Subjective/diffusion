@@ -22,7 +22,7 @@
             }
           ],
           "default": null,
-          "description": "\u2264 2 words, e.g. 'fires', 'tokens'.",
+          "description": "\u2264 4 words or a call, e.g. 'tokens', '`subscribe(feed)`'.",
           "title": "Label"
         },
         "kind": {
@@ -36,6 +36,14 @@
           ],
           "title": "Kind",
           "type": "string"
+        },
+        "refs": {
+          "description": "Where it happens: the call site or the line that sends the data.",
+          "items": {
+            "$ref": "#/$defs/LineRef"
+          },
+          "title": "Refs",
+          "type": "array"
         }
       },
       "required": [
@@ -53,9 +61,39 @@
           "type": "string"
         },
         "label": {
-          "description": "What the reader sees: a function, type or component name, e.g. 'refresh()'.",
+          "description": "The block's title: a function, type, file or component, e.g. '`refresh()`'. Inline markdown.",
           "title": "Label",
           "type": "string"
+        },
+        "text": {
+          "default": "",
+          "description": "Optional markdown under the title: what it does, \u2264 40 words; '- ' lines make a list.",
+          "title": "Text",
+          "type": "string"
+        },
+        "color": {
+          "anyOf": [
+            {
+              "enum": [
+                "gray",
+                "blue",
+                "teal",
+                "green",
+                "yellow",
+                "orange",
+                "red",
+                "pink",
+                "purple"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its category's color, named in the view's `legend`.",
+          "title": "Color"
         },
         "kind": {
           "default": "box",
@@ -417,6 +455,37 @@
           "default": "flow",
           "title": "Layout",
           "type": "string"
+        },
+        "direction": {
+          "default": "down",
+          "description": "Which way the flow runs.",
+          "enum": [
+            "down",
+            "right"
+          ],
+          "title": "Direction",
+          "type": "string"
+        },
+        "legend": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "What each block color means, e.g. {'orange': 'New file'}.",
+          "propertyNames": {
+            "enum": [
+              "gray",
+              "blue",
+              "teal",
+              "green",
+              "yellow",
+              "orange",
+              "red",
+              "pink",
+              "purple"
+            ]
+          },
+          "title": "Legend",
+          "type": "object"
         },
         "blocks": {
           "items": {
