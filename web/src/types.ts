@@ -24,6 +24,7 @@ export type SkipReason =
   | "vendored"
   | "rename"
   | "binary"
+  | "test"
   | "formatting"
   | "trivial";
 export interface FileDiff {

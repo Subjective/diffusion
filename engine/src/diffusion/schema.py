@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 StepKind = Literal["entry", "core", "contract", "wiring", "cleanup", "test", "config", "docs"]
 Tone = Literal["bug", "check", "note"]
 SkipReason = Literal[
-    "lockfile", "generated", "snapshot", "vendored", "rename", "binary", "formatting", "trivial"
+    "lockfile", "generated", "snapshot", "vendored", "rename", "binary", "test", "formatting", "trivial"
 ]
 Side = Literal["new", "old"]
 BlockKind = Literal["box", "region"]

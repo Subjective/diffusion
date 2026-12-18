@@ -1,7 +1,7 @@
 ---
 name: review
 description: Write a guided review of a pull request, a branch, or uncommitted changes, and open it in Diffusion.
-argument-hint: "[PR URL | repository directory] [--steps concepts|groups|files] [--detail brief|full] [what to focus on]"
+argument-hint: "[PR URL | repository directory] [--steps concepts|areas|files] [--detail brief|full] [what to focus on]"
 allowed-tools: Bash(uvx:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(gh pr view:*), Bash(gh pr diff:*)
 disable-model-invocation: true
 ---
@@ -26,9 +26,11 @@ safe to skip. Your job is to make the review fast and correct: what matters, in 
   reviewer said they care about or already know in `brief`; it is passed on to chat.
 - **Style**: how the guide is cut up and how much it says. `--steps` sets what a step is:
   - `concepts` (default): one idea per step, citing whatever lines it needs across files.
-  - `groups`: a group of files that carry one direction of the change, one substep per file, with tests beside
-    the code they test.
-  - `files`: one file per step, with its test in the same step; substeps are its pieces of logic.
+  - `areas`: the few files that do one part of the change, one substep per file.
+  - `files`: one file per step; substeps are its pieces of logic.
+
+  Tests are skippable unless the user asks to review them; then they sit beside the code they test (last for
+  `concepts`).
 
   `--detail` sets how much each step says: `brief` (default) or `full`. Other wishes about grouping, order or
   length win over the defaults below.
@@ -57,12 +59,12 @@ invent paths or line numbers.
   `title`: 2–4 words naming the point ("Never re-armed", "Unit unclear"). `text`: 1–2 sentences. `tone`:
   `bug` for a likely defect, `check` for something to verify, `note` (the default) for context. Don't repeat
   a step summary; an empty list is fine.
-- `steps`: in reading order (usually entry point → core logic → contracts → wiring → cleanup → tests), each
-  a coherent concept to read together; 3–8 of them for `concepts`, as many as the files or groups need otherwise.
+- `steps`: in reading order (usually entry point → core logic → contracts → wiring → cleanup), each
+  a coherent concept to read together; 3–8 of them for `concepts`, as many as the files or areas need otherwise.
   - `title`: 1–3 words (a file name for `files`). `summary`: what to look at and why, in ≤ 25 words, or 2–4
     sentences (≤ 80 words) for `full`. Inline `code` is fine.
   - `substeps`: when a step covers more than about 15 changed lines, 2–6 specific pieces of logic to read in
-    order (one function, block or decision each; one file each for `groups`), ≤ 20 words each, or ≤ 50 for
+    order (one function, block or decision each; one file each for `areas`), ≤ 20 words each, or ≤ 50 for
     `full`. A substep may cite several ranges when one piece of logic is split across files. Avoid catch-all
     substeps like "remaining edits".
   - `refs`: narrow to the lines that matter (typically 2–15). Cite a whole change only if it is small. A step
@@ -76,8 +78,8 @@ invent paths or line numbers.
   data moves (`call`, `data`, `event`, `error`; labels ≤ 2 words). `scenes` walk the view outside-in: usually
   one per step (with `step`), each lighting the blocks it is about, then a last one on the blocks your `bug`
   and `check` comments sit on. Leave `views` out when the change has no meaningful structure.
-- `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Lockfiles,
-  snapshots, generated, vendored, binary and rename-only files are detected already.
+- `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Tests no step
+  cites, lockfiles, snapshots, generated, vendored, binary and rename-only files are detected already.
 
 At either detail level, say only what helps the reviewer; the UI shows icons, not prose.
 

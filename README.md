@@ -42,8 +42,8 @@ $diffusion:review https://github.com/owner/repo/pull/123   # Codex
 
 Your agent explores the change, writes the guide, and opens it in the browser. Say what you care about and it
 shapes the guide around it: `/diffusion:review just the parser`, or `/diffusion:review my uncommitted changes`.
-`--steps groups` (related files per step) or `--steps files` (one file and its test per step) change how it's cut
-up, and `--detail full` lets each step say more.
+`--steps areas` (a few related files per step) or `--steps files` (one file per step) change how it's cut up, and
+`--detail full` lets each step say more. Tests are skippable unless you ask to review them.
 Ask it (or the chat next to the guide) to regroup steps or refocus, and the page switches to the new version;
 earlier versions stay in its history.
 
