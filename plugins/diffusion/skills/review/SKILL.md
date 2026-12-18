@@ -61,8 +61,9 @@ invent paths or line numbers.
   a step summary; an empty list is fine.
 - `steps`: in reading order (usually entry point → core logic → contracts → wiring → cleanup), each
   a coherent concept to read together; 3–8 of them for `concepts`, as many as the files or areas need otherwise.
-  - `title`: 1–3 words (a file name for `files`). `summary`: what to look at and why, in ≤ 25 words, or 2–4
-    sentences (≤ 80 words) for `full`. Inline `code` is fine.
+  - `title`: 1–3 words (a file name for `files`). `kind`: what the step is (`entry`, `core`, `contract`,
+    `wiring`, `cleanup`, `test`, `config` or `docs`); it picks the step's icon. `summary`: what to look at and
+    why, in ≤ 25 words, or 2–4 sentences (≤ 80 words) for `full`. Inline `code` is fine.
   - `substeps`: when a step covers more than about 15 changed lines, 2–6 specific pieces of logic to read in
     order (one function, block or decision each; one file each for `areas`), ≤ 20 words each, or ≤ 50 for
     `full`. A substep may cite several ranges when one piece of logic is split across files. Avoid catch-all
