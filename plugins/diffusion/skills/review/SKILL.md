@@ -64,8 +64,8 @@ invent paths or line numbers.
   `parent`. A box's `label` is its title (code in backticks, or a few file names); its `text` says what it does
   in a sentence or a short `- ` list, so the map reads on its own. Each box cites the lines it stands for in
   `refs` and names its `step`; a box for unchanged code or another system has no `refs`. When a grouping helps
-  the explanation (new and changed files, client and server, tests), color boxes by it and name each color in
-  `legend`. `arrows` show how control or data moves (`call`, `data`, `event`, `error`), labelled with a few
+  the explanation (client and server, tests, another system), color boxes by it and name each color in
+  `legend`; the map already marks new and changed code, so don't color by that. `arrows` show how control or data moves (`call`, `data`, `event`, `error`), labelled with a few
   words or the call itself, and cite the call site in `refs` when it changed, so the reviewer can open it. Set
   `direction` to `right` when the flow reads better across. `scenes` walk the view outside-in: usually one per
   step (with `step`), each lighting the blocks it is about, then a last one on the blocks your `bug` and `check`
