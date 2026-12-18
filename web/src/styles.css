@@ -563,7 +563,8 @@ body.map-panning .guide.map {
 .m-node-f .d {
   color: var(--del-fg);
 }
-.m-box.context .m-node {
+/* Unchanged code is dashed; a colored box keeps its category's look, and its missing change mark says the rest. */
+.m-box.context .m-node:not([class*=" c-"]) {
   background: transparent;
   border-style: dashed;
   color: var(--muted);

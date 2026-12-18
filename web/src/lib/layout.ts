@@ -123,7 +123,42 @@ export function layoutView(view: View, { sizes, compact = false }: LayoutOptions
     if (s && t && s !== t) arrows.push({ ...a, i, points: straight(s, t) });
   });
   const graph = g.graph();
-  return { blocks, arrows, width: graph.width ?? 0, height: graph.height ?? 0 };
+  const grow = clearRegionLabels(blocks, arrows);
+  return { blocks, arrows, width: graph.width ?? 0, height: (graph.height ?? 0) + grow };
+}
+
+/** dagre packs clusters as tight as their boxes, so a region's name, drawn above them, can run into whatever sits
+ *  just above it. Push everything from that region's top down until it clears. Returns how far the view grew. */
+function clearRegionLabels(blocks: PlacedBlock[], arrows: PlacedArrow[], gap = 12): number {
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const inside = (b: PlacedBlock, r: PlacedBlock) => {
+    for (let p = b.parent; p; p = byId.get(p)?.parent) if (p === r.id) return true;
+    return false;
+  };
+  let grew = 0;
+  for (const r of [...blocks].filter((b) => b.kind === "region").sort((a, b) => a.y - b.y)) {
+    let need = 0;
+    for (const o of blocks) {
+      if (o === r || inside(o, r) || inside(r, o)) continue;
+      if (o.x >= r.x + r.w || o.x + o.w <= r.x || o.y >= r.y) continue;
+      need = Math.max(need, o.y + o.h + gap - r.y);
+    }
+    if (need <= 0) continue;
+    const cut = r.y;
+    for (const b of blocks) if (b.y >= cut) b.y += need;
+    for (const a of arrows) {
+      a.points = a.points.map((p) => (p.y >= cut ? { x: p.x, y: p.y + need } : p));
+      if (a.labelPos && a.labelPos.y >= cut) a.labelPos = { x: a.labelPos.x, y: a.labelPos.y + need };
+    }
+    // A region beside it that the cut runs through keeps its boxes inside.
+    for (const o of blocks) {
+      if (o.kind !== "region" || o.y >= cut) continue;
+      const kids = blocks.filter((b) => b.y >= cut && inside(b, o));
+      if (kids.length) o.h = Math.max(o.h, Math.max(...kids.map((b) => b.y + b.h)) + 14 - o.y);
+    }
+    grew += need;
+  }
+  return grew;
 }
 
 /** A straight arrow between two boxes' edges, for arrows dagre didn't route. */

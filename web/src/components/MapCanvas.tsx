@@ -232,7 +232,6 @@ export const MapCanvas = forwardRef<SVGSVGElement, MapCanvasProps>(function MapC
         .filter((b) => b.kind === "box")
         .map((b) => {
           const change = changeOf(b, idx);
-          const rich = isRich(b, compact);
           return (
             <g
               key={b.id}
@@ -246,7 +245,7 @@ export const MapCanvas = forwardRef<SVGSVGElement, MapCanvasProps>(function MapC
               <foreignObject x={b.x} y={b.y} width={b.w} height={b.h}>
                 <Node b={b} compact={compact} idx={idx} />
               </foreignObject>
-              {!rich && (change === "added" || change === "changed" || change === "removed") && (
+              {(change === "added" || change === "changed" || change === "removed") && (
                 <g className={`chg ${change}`}>
                   <circle cx={b.x + b.w} cy={b.y} r={7.5} />
                   <text x={b.x + b.w} y={b.y + (change === "changed" ? 2.4 : 3.5)}>
