@@ -174,22 +174,12 @@ def validate(draft: GuideDraft, idx: DiffIndex) -> Guide:
         if h.id not in covered and h.id not in skip_ids and in_scope(h.file, draft.scope)
     ]
 
-    # A comment whose refs all miss the diff has nowhere to sit, so it is dropped (and reported via its refs).
-    comments = []
-    for i, c in enumerate(draft.comments, start=1):
-        refs = fix_refs(c.refs, f"comment {i}")
-        if refs:
-            comments.append(
-                {"id": len(comments) + 1, "title": c.title, "text": c.text, "tone": c.tone, "refs": refs}
-            )
-
     return Guide.model_validate(
         {
             "label": draft.label,
             "scope": draft.scope,
             "brief": draft.brief,
             "tldr": draft.tldr,
-            "comments": comments,
             "steps": steps,
             "views": views,
             "skippable": skippable,

@@ -71,7 +71,7 @@ export function AskPopup({
   if (!state) return null;
   const a = state.anchor;
   const editing = state.edit;
-  // Comments go on lines of the diff; asking about a guide comment or editing a note stays with the agent.
+  // Comments go on lines of the diff; asking about a thread or editing a note stays with the agent.
   const lines = !!github && !editing && !a.comment;
   // GitHub only takes comments on lines of the PR's diff; elsewhere its option shows, greyed out.
   const inDiff = lines && commentable(useApp.getState().files, a.file, a.side, a.start, a.end);
