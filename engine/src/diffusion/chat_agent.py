@@ -83,7 +83,7 @@ class Anchor(BaseModel):
     side: str = "new"
     code: str = ""
     step: int | None = None
-    comment: str | None = Field(default=None, description="Title and text of the guide comment asked about.")
+    comment: str | None = Field(default=None, description="The review thread asked about.")
     ui: dict | None = Field(default=None, description="Opaque client data; stored, not prompted.")
 
 
@@ -109,7 +109,7 @@ def seed_context(prep: Prepared, guide: dict | None) -> str:
     ]
     if guide:
         draft = guide.get("draft") or {
-            k: guide[k] for k in ("tldr", "comments", "steps", "views", "skippable") if k in guide
+            k: guide[k] for k in ("tldr", "steps", "views", "skippable") if k in guide
         }
         parts += ["## Reviewer's guide (JSON)", "```json", json.dumps(draft, ensure_ascii=False), "```"]
     return "\n".join(parts)
@@ -139,7 +139,7 @@ def format_turn(questions: list[Question], idx: DiffIndex) -> str:
             code = "\n".join(a.code.splitlines()[:MAX_ANCHOR_LINES])
             body.append(f"About {where}:\n```\n{code}\n```")
             if a.comment:
-                body.append(f"Your guide left this comment on those lines: {a.comment}")
+                body.append(f"This is about a comment on those lines: {a.comment}")
         body.append(q.text.strip())
         blocks.append("\n".join(x for x in [head, *body] if x))
     if multi:

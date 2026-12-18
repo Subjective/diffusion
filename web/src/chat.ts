@@ -19,7 +19,7 @@ export interface Anchor {
   stepTitle?: string;
   stepKind?: string;
   refs?: Ref[];
-  /** The guide comment being asked about: its title and text, and the title alone for display. */
+  /** The review thread being asked about: its comments, and the first line alone for display. */
   comment?: string;
   commentTitle?: string;
 }

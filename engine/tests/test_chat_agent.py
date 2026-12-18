@@ -99,9 +99,16 @@ def test_format_turn_single_and_multi(prep):
 
 
 def test_format_turn_includes_the_comment_asked_about(prep):
-    a = Anchor(file="src/auth/types.ts", start=4, end=4, comment="Unit unclear. Seconds or milliseconds?")
+    a = Anchor(
+        file="src/auth/types.ts",
+        start=4,
+        end=4,
+        comment="GitHub review thread.\n\nana: Seconds or milliseconds?",
+    )
     s = format_turn([Question(n=1, text="Is this a real problem?", anchor=a)], prep.index)
-    assert "Your guide left this comment on those lines: Unit unclear. Seconds or milliseconds?" in s
+    assert (
+        "This is about a comment on those lines: GitHub review thread.\n\nana: Seconds or milliseconds?" in s
+    )
 
 
 def test_hunk_summary_names_files_and_lines(prep):

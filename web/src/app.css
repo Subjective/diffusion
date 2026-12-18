@@ -733,51 +733,7 @@ td.mark {
   right: -4px;
 }
 
-/* Guide comments: GitHub-style rows under the last line they cite; the icon is tinted by tone */
-tr.cmt-row > td {
-  padding: 6px 16px 8px 70px;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-}
-.cmt {
-  width: min(720px, calc(100cqw - 124px));
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--surface);
-  font-family: var(--sans);
-  white-space: normal;
-}
-.cmt-h {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 6px 0 12px;
-  font-size: 13px;
-}
-.cmt-h b {
-  font-weight: 600;
-}
-.cmt-tone {
-  display: inline-grid;
-  color: var(--muted);
-}
-tr.cmt-row[data-tone="check"] .cmt-tone {
-  color: #d99a00;
-}
-:root.dark tr.cmt-row[data-tone="check"] .cmt-tone {
-  color: #e8b030;
-}
-tr.cmt-row[data-tone="bug"] .cmt-tone {
-  color: var(--del-fg);
-}
-.cmt-t {
-  padding: 2px 14px 11px 32px;
-  font-size: 13px;
-  line-height: 1.55;
-}
-.cmt-t code {
-  font-size: 12px;
-}
+/* The comments toolbar button and its open count */
 .icon-btn.cmt-tg {
   display: inline-flex;
   align-items: center;
@@ -1016,42 +972,6 @@ tr.cmt-row[data-tone="bug"] .cmt-tone {
   font-family: var(--sans);
   font-weight: 600;
 }
-tr.cmt-row.closed > td {
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-.cmt-closed {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: min(720px, calc(100cqw - 124px));
-  padding: 4px 10px;
-  border-radius: 8px;
-  color: var(--subtle);
-  font: 12.5px var(--sans);
-  text-align: left;
-}
-.cmt-closed:hover {
-  background: var(--hover);
-  color: var(--muted);
-}
-.cmt-closed b {
-  font-weight: 500;
-}
-.cmt-ic {
-  display: inline-grid;
-}
-.cmt-ic > * {
-  grid-area: 1 / 1;
-}
-.cmt-ic > :last-child,
-.cmt-closed:is(:hover, :focus-visible) .cmt-ic > :first-child {
-  visibility: hidden;
-}
-.cmt-closed:is(:hover, :focus-visible) .cmt-ic > :last-child {
-  visibility: visible;
-}
-
 /* In a narrow guide pane, substeps take the width under the step's number and actions. */
 @container guide (max-width: 340px) {
   .subs {

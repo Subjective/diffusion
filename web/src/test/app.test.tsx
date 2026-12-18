@@ -105,7 +105,6 @@ const { App } = await import("../App");
 const api = await import("../api");
 const { useApp } = await import("../store");
 const { useUI } = await import("../ui");
-const { useChat } = await import("../chat");
 const { useReview, useInbox } = await import("../review");
 
 const rows = (sel: string) => [...document.querySelectorAll<HTMLTableRowElement>(`tr.ln${sel}`)];
@@ -438,49 +437,6 @@ test("h/l walk the pinned step's line ranges, keeping the pin", async () => {
   expect(nums(".flash")).toEqual(["session.ts:5"]);
 });
 
-test("comments sit under their last line, highlight it, and can be hidden, resolved, unresolved or asked about", async () => {
-  await mount();
-  const cmts = () => [...document.querySelectorAll<HTMLElement>("tr.cmt-row")];
-  // each comment row follows the last line it cites
-  expect(
-    cmts().map((r) => [r.querySelector("b")!.textContent, (r.previousElementSibling as HTMLElement).dataset.new]),
-  ).toEqual([
-    ["No retry", "2"],
-    ["Teardown on logout", "7"],
-  ]);
-  expect(cmts()[0].dataset.tone).toBe("bug");
-  fireEvent.mouseEnter(cmts()[1]);
-  expect(nums(".hl")).toEqual(["session.ts:6", "session.ts:7"]);
-
-  // Ask opens the popup on the comment's lines, carrying the comment as context
-  fireEvent.click(cmts()[1].querySelector('button[aria-label="Ask in chat"]')!);
-  const pop = document.querySelector(".ask-pop")!;
-  expect(pop.querySelector(".ask-ctx")!.textContent).toContain("Teardown on logout");
-  expect(pop.querySelector("textarea")!.getAttribute("placeholder")).toBe("Ask about this comment");
-  fireEvent.keyDown(pop.querySelector("textarea")!, { key: "Enter" }); // queue it
-  const q = useChat.getState().chat.questions.at(-1)!;
-  expect([q.text, q.anchor?.comment, q.anchor?.start, q.anchor?.end]).toEqual([
-    "Tell me more about this comment.",
-    "Teardown on logout. `end()` runs on logout too.",
-    6,
-    7,
-  ]);
-
-  // the toolbar toggle hides them all; resolving one removes it and the count
-  const tg = document.querySelector<HTMLElement>(".cmt-tg")!;
-  expect(tg.textContent).toBe("2");
-  fireEvent.click(tg);
-  expect(cmts()).toHaveLength(0);
-  fireEvent.click(tg);
-  fireEvent.click(cmts()[0].querySelector('button[aria-label="Resolve"]')!);
-  expect(tg.textContent).toBe("1");
-  // a resolved comment collapses to one line, and one click on it unresolves
-  const closed = cmts()[0];
-  expect([closed.classList.contains("closed"), closed.textContent]).toEqual([true, "ResolvedNo retry"]);
-  fireEvent.click(closed.querySelector(".cmt-closed")!);
-  expect([cmts()[0].querySelector(".cmt-t")!.textContent, tg.textContent]).toEqual(["A 5xx is not retried.", "2"]);
-});
-
 const comment = (id: string, author: string, body: string) => ({
   id,
   author,
@@ -537,10 +493,8 @@ test("GitHub threads sit under their lines with range bars, fold long middles, a
   await mount();
   const card = () => document.querySelector<HTMLElement>('[data-thread="T1"]')!;
   await waitFor(() => expect(card()).toBeTruthy());
-  // under the last line it covers (after that line's own comment), with a bar on each covered line (none for the
-  // resolved one)
-  const above = card().closest("tr")!.previousElementSibling as HTMLElement;
-  expect([above.className, (above.previousElementSibling as HTMLElement).dataset.new]).toEqual(["cmt-row", "7"]);
+  // under the last line it covers, with a bar on each covered line (none for the resolved one)
+  expect((card().closest("tr")!.previousElementSibling as HTMLElement).dataset.new).toBe("7");
   expect(nums(".rng")).toEqual(["session.ts:6", "session.ts:7"]);
   // first and last comment, the two between folded
   expect([...card().querySelectorAll(".th-c b")].map((b) => b.textContent)).toEqual(["pk", "sam"]);
