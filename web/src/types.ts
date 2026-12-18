@@ -56,7 +56,6 @@ export interface PRMeta {
 }
 
 export type StepKind = "entry" | "core" | "contract" | "wiring" | "cleanup" | "test" | "config" | "docs";
-export type Tone = "bug" | "check" | "note";
 export interface Ref {
   hunk: string;
   side: "new" | "old";
@@ -108,14 +107,6 @@ export interface View {
   arrows: Arrow[];
   scenes: Scene[];
 }
-/** A comment the guide leaves on the lines it is about; shown under them in the diff. */
-export interface Comment {
-  id: number;
-  title: string;
-  text: string;
-  tone: Tone;
-  refs: Ref[];
-}
 export interface Scope {
   files: string[];
   note: string;
@@ -126,7 +117,6 @@ export interface Guide {
   scope?: Scope | null;
   brief?: string;
   tldr: string;
-  comments: Comment[];
   steps: Step[];
   views: View[];
   skippable: { file: string; hunks: string[]; reason: SkipReason }[];

@@ -8,7 +8,7 @@ import {
   PanelLeft,
   Route,
 } from "lucide-react";
-import { Fragment, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { backStack, wordAtPoint } from "../lib/definition";
 import { estimateRows, focusScrollTop, measureRows, mergeSpans } from "../lib/focus";
 import { indexFiles, rowKey, rowsForRef } from "../lib/refs";
@@ -18,7 +18,6 @@ import { useReview } from "../review";
 import { useApp } from "../store";
 import type { FileDiff as FD, Guide, Ref, Thread } from "../types";
 import { diffActivity, markDiffActivity, useUI } from "../ui";
-import { type AskComment, commentRows } from "./Comments";
 import { AskButton, type Dot, FileDiff, type Gutter } from "./FileDiff";
 import { FileRail, fileInView, treeOrder } from "./FileRail";
 import { ic } from "./icons";
@@ -63,7 +62,7 @@ export function DiffRail() {
   );
 }
 
-export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; onAskComment: AskComment }) {
+export function DiffPane({ extras }: { extras?: Gutter["extras"] }) {
   const files = useApp((s) => s.files);
   const guide = useApp((s) => s.guide);
   // Each its own selector: hovering or pinning lines changes the store many times a second.
@@ -72,7 +71,6 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
   const scrollTo = useUI((s) => s.scrollTo);
   const rail = useUI((s) => s.rail);
   const hideComments = useUI((s) => s.hideComments);
-  const resolved = useUI((s) => s.resolved);
   const { setOrder, toggleHideSkip, collapseAll, toggleRail, toggleHideComments } = useUI.getState();
   const scroller = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState<string | null>(null);
@@ -238,8 +236,6 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
     });
   };
 
-  const comments = guide?.comments ?? [];
-  const open = comments.filter((c) => !resolved[c.title]).length;
   const review = useReview((s) => s.state);
   const hiddenFiles = useReview((s) => s.hiddenFiles);
   const pending = useReview((s) => s.pending);
@@ -257,10 +253,7 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
     () => (hideComments ? [] : onDiff.filter((t) => !hiddenFiles.includes(t.path))),
     [onDiff, hiddenFiles, hideComments],
   );
-  const after = useMemo(() => {
-    const own = hideComments ? undefined : commentRows(guide?.comments ?? [], idx, resolved, onAskComment);
-    return layout ? mergeRows(own, layout.after) : own;
-  }, [guide, idx, resolved, hideComments, onAskComment, layout]);
+  const after = layout?.after;
   const gutter: Gutter = useMemo(
     () => ({ dots, extras, after, ranged: layout?.ranged, top: layout?.top }),
     [dots, extras, after, layout],
@@ -301,7 +294,7 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
             >
               {ic(EyeOff, 15)}
             </button>
-            {review?.available && !review.error ? (
+            {review?.available && !review.error && (
               <ThreadsButton
                 onJump={(t, keys) => {
                   if (hideComments) toggleHideComments();
@@ -312,18 +305,6 @@ export function DiffPane({ extras, onAskComment }: { extras?: Gutter["extras"]; 
                 }}
                 idx={idx}
               />
-            ) : (
-              comments.length > 0 && (
-                <button
-                  type="button"
-                  className={`icon-btn sm cmt-tg${hideComments ? "" : " on"}`}
-                  {...tip(hideComments ? "Show comments" : "Hide comments")}
-                  onClick={toggleHideComments}
-                >
-                  {ic(MessageCircle, 15)}
-                  {open > 0 && <span>{open}</span>}
-                </button>
-              )
             )}
             <button
               type="button"
@@ -387,25 +368,6 @@ const NO_THREADS: Thread[] = [];
 // One empty list for files outside every step, so they don't re-render each time the diff pane does.
 const NO_STEPS: number[] = [];
 const NO_MARKS: { top: number; height: number }[] = [];
-
-/** Two sets of rows under lines, as one: both kinds under a line that has both. */
-function mergeRows(a: Map<string, ReactNode> | undefined, b: Map<string, ReactNode>): Map<string, ReactNode> {
-  if (!a?.size) return b;
-  const out = new Map(a);
-  for (const [k, v] of b)
-    out.set(
-      k,
-      out.has(k) ? (
-        <>
-          <Fragment key="a">{out.get(k)}</Fragment>
-          <Fragment key="b">{v}</Fragment>
-        </>
-      ) : (
-        v
-      ),
-    );
-  return out;
-}
 
 /** The comments button on a GitHub PR: the open count, and every thread and pending comment in a popover. */
 function ThreadsButton({

@@ -3,7 +3,6 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { type Anchor, type Question, useChat } from "./chat";
 import { AskPopup } from "./components/AskPopup";
 import { type ChatLinkProps, ChatPanel } from "./components/ChatPanel";
-import type { AskComment } from "./components/Comments";
 import { DiffPane, DiffRail } from "./components/DiffPane";
 import { GuidePane } from "./components/GuidePane";
 import { Home } from "./components/Home";
@@ -151,15 +150,6 @@ export function App() {
   );
   const chatLink: ChatLinkProps = { onHoverQ, onFocusQ, onEditQ: editQ, hoverQ, flashQ };
   const badges = useQuestionBadges(hoverQ, onHoverQ, revealQ);
-  const askComment: AskComment = useCallback(
-    (c, keys, at) => {
-      const rows = keys
-        .map((k) => document.querySelector<HTMLElement>(`tr.ln[data-rk="${CSS.escape(k)}"]`))
-        .filter((r): r is HTMLElement => !!r);
-      open(rows, at.x, at.y, { comment: `${c.title}. ${c.text}`, commentTitle: c.title });
-    },
-    [open],
-  );
 
   // Ask the agent about a GitHub thread: the line popup on its lines, with the conversation attached.
   const openRef = useRef(open);
@@ -243,7 +233,7 @@ export function App() {
           ) : (
             <GuidePane onAskStep={askStep} onWidth={panes.setGuide} conversation={conv} />
           )}
-          <DiffPane extras={badges} onAskComment={askComment} />
+          <DiffPane extras={badges} />
           {noDiff && <DiffRail />}
           {chatOpen ? <ChatPanel onWidth={panes.setChat} link={chatLink} /> : <aside className="chat" />}
         </main>
