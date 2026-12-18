@@ -482,9 +482,8 @@ body.map-panning .guide.map {
   padding-left: 9px;
 }
 .m-node[class*=" c-"] {
-  border-color: color-mix(in srgb, var(--c) 40%, var(--border-strong));
-  background: color-mix(in srgb, var(--c) 5%, var(--surface));
-  box-shadow: inset 3px 0 var(--c);
+  border-color: color-mix(in srgb, var(--c) 45%, var(--border-strong));
+  background: color-mix(in srgb, var(--c) 7%, var(--surface));
 }
 .m-node-h {
   display: flex;
@@ -598,11 +597,6 @@ body.map-panning .guide.map {
 .m-box.on .m-node {
   border-color: var(--text);
   box-shadow: 0 0 0 0.5px var(--text);
-}
-.m-box.on .m-node[class*=" c-"] {
-  box-shadow:
-    inset 3px 0 var(--c),
-    0 0 0 0.5px var(--text);
 }
 .m-box.on .num {
   background: var(--solid);
