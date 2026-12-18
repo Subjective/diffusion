@@ -55,3 +55,50 @@ test("edge path", () => {
     ]),
   ).toMatch(/^M0,0 Q5,5 10,10$/);
 });
+
+test("rich boxes take their measured size, estimate without one, and `right` runs the flow across", () => {
+  const rich: View = {
+    ...view,
+    direction: "right",
+    blocks: view.blocks.map((b) =>
+      b.id === "start" ? { ...b, text: "Arms the **timer**.\n- once\n- per session" } : b,
+    ),
+  };
+  const sizes = new Map([["start", { w: 240, h: 90 }]]);
+  const at = Object.fromEntries(layoutView(rich, { sizes }).blocks.map((b) => [b.id, b]));
+  expect([at.start.w, at.start.h]).toEqual([240, 90]);
+  expect(at.start.x).toBeLessThan(at.sched.x);
+  const est = Object.fromEntries(layoutView(rich).blocks.map((b) => [b.id, b]));
+  expect(est.start.h).toBeGreaterThan(36);
+  const compact = Object.fromEntries(layoutView(rich, { compact: true }).blocks.map((b) => [b.id, b]));
+  expect(compact.start.h).toBe(36);
+});
+
+test("a region's name never runs into what sits above it", () => {
+  const v: View = {
+    id: 1,
+    title: "Stacked",
+    layout: "flow",
+    direction: "right",
+    blocks: [
+      { id: "app", label: "app", kind: "region", refs: [] },
+      { id: "tests", label: "tests", kind: "region", refs: [] },
+      ...["a", "b", "c"].map((id) => ({ id, label: `${id}()`, kind: "box" as const, parent: "app", refs: [] })),
+      { id: "t", label: "t()", kind: "box", parent: "tests", refs: [] },
+    ],
+    arrows: [
+      { from: "a", to: "b", kind: "call" },
+      { from: "a", to: "c", kind: "call" },
+    ],
+    scenes: [],
+  };
+  const l = layoutView(v);
+  const regions = l.blocks.filter((b) => b.kind === "region");
+  const [r, s] = regions;
+  const apart = r.x >= s.x + s.w || s.x >= r.x + r.w || r.y >= s.y + s.h || s.y >= r.y + r.h;
+  expect(apart).toBe(true);
+  for (const b of l.blocks.filter((b) => b.kind === "box")) {
+    const p = l.blocks.find((x) => x.id === b.parent)!;
+    expect(b.y >= p.y + 20 && b.y + b.h <= p.y + p.h).toBe(true);
+  }
+});

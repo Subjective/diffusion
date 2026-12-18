@@ -157,14 +157,27 @@ def test_views_mapped_onto_the_diff_and_steps_renumbered(idx):
     good = {"file": "src/auth/types.ts"}
     view = {
         "title": "Overview",
+        "direction": "right",
+        "legend": {"orange": "New file", "blue": "Unused"},
         "blocks": [
             {"id": "auth", "label": "auth/", "kind": "region"},
-            {"id": "a", "label": "a()", "parent": "auth", "step": 2, "refs": [good]},
+            {
+                "id": "a",
+                "label": "a()",
+                "text": "Does **a**.",
+                "color": "orange",
+                "parent": "auth",
+                "step": 2,
+                "refs": [good],
+            },
             {"id": "b", "label": "b()", "parent": "a", "step": 3, "refs": [{"file": "nope.ts"}]},
             {"id": "a", "label": "again"},
             {"id": "ctx", "label": "login()"},
         ],
-        "arrows": [{"from": "a", "to": "b", "label": "calls"}, {"from": "a", "to": "gone", "kind": "error"}],
+        "arrows": [
+            {"from": "a", "to": "b", "label": "calls", "refs": [good]},
+            {"from": "a", "to": "gone", "kind": "error"},
+        ],
         "scenes": [
             {"title": "One", "text": "t", "blocks": ["a", "gone"], "step": 2},
             {"title": "Gone", "text": "t", "blocks": ["gone"]},
@@ -178,7 +191,9 @@ def test_views_mapped_onto_the_diff_and_steps_renumbered(idx):
         ("b", None, 2, 0),  # its parent isn't a region; its ref misses the diff (reported, block kept)
         ("ctx", None, None, 0),  # unchanged code, shown as context
     ]
-    assert [(a.source, a.target) for a in v.arrows] == [("a", "b")]
+    assert [(a.source, a.target, len(a.refs)) for a in v.arrows] == [("a", "b", 1)]
+    assert (v.direction, v.legend) == ("right", {"orange": "New file"})
+    assert (v.blocks[1].text, v.blocks[1].color) == ("Does **a**.", "orange")
     assert [(s.title, s.blocks, s.step) for s in v.scenes] == [("One", ["a"], 1)]
     problems = " ".join(f"{i.where}: {i.problem}" for i in g.validation.issues)
     for bit in (
@@ -186,9 +201,11 @@ def test_views_mapped_onto_the_diff_and_steps_renumbered(idx):
         "isn't a region",
         "1 arrows name a missing block",
         "scene 1: names a missing",
+        "no block is blue",
     ):
         assert bit in problems
-    assert g.model_dump(by_alias=True)["views"][0]["arrows"][0] == {
+    arrow = g.model_dump(by_alias=True)["views"][0]["arrows"][0]
+    assert {k: arrow[k] for k in ("from", "to", "label", "kind")} == {
         "from": "a",
         "to": "b",
         "label": "calls",

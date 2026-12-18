@@ -17,6 +17,7 @@ from .hunks import DiffIndex, Hunk
 from .schema import (
     Arrow,
     Block,
+    Color,
     Guide,
     GuideDraft,
     Issue,
@@ -215,6 +216,8 @@ def _view(
             Block(
                 id=b.id,
                 label=b.label,
+                text=b.text,
+                color=b.color,
                 kind=b.kind,
                 parent=b.parent,
                 step=step_map.get(b.step or 0),
@@ -232,7 +235,16 @@ def _view(
         issues.append(Issue(where=where, problem="no boxes; view dropped"))
         return None
     ids = {b.id for b in blocks}
-    arrows = [Arrow.model_validate(a.model_dump()) for a in d.arrows if a.source in ids and a.target in ids]
+    arrows = [
+        Arrow.model_validate(
+            {
+                **a.model_dump(by_alias=True, exclude={"refs"}),
+                "refs": fix_refs(a.refs, f"{where} arrow {a.source}→{a.target}"),
+            }
+        )
+        for a in d.arrows
+        if a.source in ids and a.target in ids
+    ]
     if len(arrows) != len(d.arrows):
         issues.append(
             Issue(where=where, problem=f"{len(d.arrows) - len(arrows)} arrows name a missing block")
@@ -244,7 +256,20 @@ def _view(
             issues.append(Issue(where=f"{where} scene {k}", problem="names a missing block"))
         if lit:
             scenes.append(Scene(title=sc.title, text=sc.text, blocks=lit, step=step_map.get(sc.step or 0)))
-    return View(id=vid, title=d.title, layout=d.layout, blocks=blocks, arrows=arrows, scenes=scenes)
+    used = {b.color for b in blocks}
+    legend: dict[Color, str] = {c: label for c, label in d.legend.items() if c in used}
+    for c in d.legend.keys() - legend.keys():
+        issues.append(Issue(where=f"{where} legend", problem=f"no block is {c}; entry dropped"))
+    return View(
+        id=vid,
+        title=d.title,
+        layout=d.layout,
+        direction=d.direction,
+        legend=legend,
+        blocks=blocks,
+        arrows=arrows,
+        scenes=scenes,
+    )
 
 
 def _is_coarse(r: Ref, idx: DiffIndex) -> bool:

@@ -77,9 +77,15 @@ export interface Step {
   substeps?: Substep[];
 }
 /** A piece of code in a view: a box, or a region grouping boxes. A block with no refs is unchanged context. */
+/** A block's category color, named by the view's legend. */
+export type MapColor = "gray" | "blue" | "teal" | "green" | "yellow" | "orange" | "red" | "pink" | "purple";
 export interface Block {
   id: string;
+  /** The title: inline markdown. */
   label: string;
+  /** Markdown under the title; "- " lines make a list. */
+  text?: string;
+  color?: MapColor | null;
   kind: "box" | "region";
   parent?: string | null;
   step?: number | null;
@@ -90,6 +96,8 @@ export interface Arrow {
   to: string;
   label?: string | null;
   kind: "call" | "data" | "event" | "error";
+  /** Where it happens, e.g. the call site. */
+  refs?: Ref[];
 }
 /** One stop in a walk through a view: the blocks it frames and lights. */
 export interface Scene {
@@ -103,6 +111,9 @@ export interface View {
   id: number;
   title: string;
   layout: "flow";
+  direction?: "down" | "right";
+  /** What each block color means. */
+  legend?: Partial<Record<MapColor, string>>;
   blocks: Block[];
   arrows: Arrow[];
   scenes: Scene[];

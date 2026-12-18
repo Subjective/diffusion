@@ -13,7 +13,7 @@ import { type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, u
 import { easeInOut, easeOut, fromTrackpad, lerpVB, type VB, zoomVB } from "../lib/camera";
 import { type FileRow, fileRows, STEP } from "../lib/expand";
 import { highlightHunk, type LineTokens, langFor } from "../lib/highlight";
-import { type Box, boundsOf, layoutView, type PlacedBlock } from "../lib/layout";
+import { type Box, boundsOf, type PlacedArrow, type PlacedBlock, plain } from "../lib/layout";
 import { refsOf, refsTarget, useHunkIndex } from "../lib/linking";
 import { Inline } from "../lib/md";
 import { MAP_W, startResize } from "../lib/panes";
@@ -25,7 +25,7 @@ import { useApp } from "../store";
 import type { Block, Ref, Scene } from "../types";
 import { useUI } from "../ui";
 import { ic } from "./icons";
-import { MapCanvas } from "./MapCanvas";
+import { arrowId, colorLit, MapCanvas, useViewLayout } from "./MapCanvas";
 
 const reduceMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -62,7 +62,7 @@ function MapBody() {
   const views = guide?.views ?? [];
   const [vi, setVi] = useState(0);
   const view = views[Math.min(vi, views.length - 1)];
-  const layout = useMemo(() => (view ? layoutView(view) : null), [view]);
+  const [layout, measure] = useViewLayout(view, idx);
   // The first stop frames the whole view; the agent's scenes follow.
   const stops: Stop[] = useMemo(
     () =>
@@ -82,7 +82,17 @@ function MapBody() {
   const [at, setAt] = useState(0);
   const stop = stops[Math.min(at, stops.length - 1)];
   const [on, setOn] = useState<string | null>(null);
-  const [peek, setPeek] = useState<{ block: Block; x: number; y: number; below: boolean; max: number } | null>(null);
+  /** A legend color the pointer is on, which lights its blocks. */
+  const [color, setColor] = useState<string | null>(null);
+  const [peek, setPeek] = useState<{
+    id: string;
+    label: string;
+    refs: Ref[];
+    x: number;
+    y: number;
+    below: boolean;
+    max: number;
+  } | null>(null);
   // The peek lingers a moment after the pointer leaves its block, so the pointer can cross the gap onto it.
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const hold = () => clearTimeout(closing.current);
@@ -367,22 +377,34 @@ function MapBody() {
     document.body.classList.remove("map-panning");
   };
 
-  const enter = (b: PlacedBlock, el: SVGGElement) => {
+  /** Hovering a box, or an arrow that cites code, lights its lines in the diff and peeks at them. */
+  const enterRefs = (id: string, label: string, refs: Ref[], el: SVGGElement) => {
     hold();
-    const keys = refsTarget(b.refs, idx).keys;
+    const keys = refsTarget(refs, idx).keys;
     useUI.getState().setHover(keys);
     const p = pane.current?.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    if (!p || !b.refs.length) return setPeek(null);
+    if (!p || !refs.length) return setPeek(null);
     const below = r.bottom - p.top < p.height * 0.55;
     const y = below ? r.bottom - p.top + 10 : p.bottom - r.top + 10;
     setPeek({
-      block: b,
+      id,
+      label,
+      refs,
       x: Math.max(12, Math.min(r.left - p.left, p.width - 492)),
       y,
       below,
       max: Math.min(440, p.height - y - 12),
     });
+  };
+  const enter = (b: PlacedBlock, el: SVGGElement) => enterRefs(b.id, plain(b.label), b.refs, el);
+  const enterArrow = (a: PlacedArrow, el: SVGGElement) =>
+    enterRefs(arrowId(a), plain(a.label ?? `${a.from} → ${a.to}`), a.refs ?? [], el);
+  const pickArrow = (a: PlacedArrow) => {
+    setPeek(null);
+    setOn(arrowId(a));
+    useUI.getState().openDiff(true);
+    pin(a.refs ?? []);
   };
   const close = () => {
     useUI.getState().setHover([]);
@@ -393,8 +415,9 @@ function MapBody() {
     closing.current = setTimeout(close, 250);
   };
 
-  if (!view || !layout || !stop) return <aside className="guide map" />;
-  const lit = stop.overview ? null : new Set(stop.blocks);
+  if (!view || !layout || !stop) return <aside className="guide map">{measure}</aside>;
+  const lit = color ? colorLit(view, color) : stop.overview ? null : new Set(stop.blocks);
+  const legend = Object.entries(view.legend ?? {});
   return (
     <aside
       className="guide map"
@@ -440,18 +463,31 @@ function MapBody() {
         if (dragged.current) e.stopPropagation();
       }}
     >
+      {measure}
       <MapCanvas
         ref={svg}
         layout={layout}
         idx={idx}
         lit={lit}
         on={on}
-        hover={peek?.block.id ?? null}
+        hover={peek?.id ?? null}
         viewBox={vb.current?.join(" ")}
         onEnter={enter}
         onLeave={leave}
         onPick={pick}
+        onArrowEnter={enterArrow}
+        onArrowPick={pickArrow}
       />
+      {legend.length > 0 && (
+        <div className="map-float map-legend" onMouseLeave={() => setColor(null)}>
+          {legend.map(([c, label]) => (
+            <button type="button" key={c} className={`c-${c}`} onMouseEnter={() => setColor(c)}>
+              <i />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {views.length > 1 && (
         <div className="map-float map-tabs" role="tablist">
           {views.map((v, i) => (
@@ -534,19 +570,19 @@ function MapBody() {
           onMouseEnter={hold}
           onMouseLeave={leave}
         >
-          <BlockPeek block={peek.block} idx={idx} />
+          <RefsPeek label={peek.label} refs={peek.refs} idx={idx} />
         </div>
       )}
     </aside>
   );
 }
 
-/** Every range a block cites, with its lines from the diff, like the go-to-definition peek. */
-function BlockPeek({ block, idx }: { block: Block; idx: HunkIndex }) {
-  const tokens = useHunkTokens(block.refs, idx);
+/** Every range a block or arrow cites, with its lines from the diff, like the go-to-definition peek. */
+function RefsPeek({ label, refs, idx }: { label: string; refs: Ref[]; idx: HunkIndex }) {
+  const tokens = useHunkTokens(refs, idx);
   return (
-    <div className="peek" role="dialog" aria-label={block.label}>
-      {block.refs.map((r, k) => (
+    <div className="peek" role="dialog" aria-label={label}>
+      {refs.map((r, k) => (
         <RefPeek key={k} r={r} next={k > 0} idx={idx} tokens={tokens} />
       ))}
     </div>

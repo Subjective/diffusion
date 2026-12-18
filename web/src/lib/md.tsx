@@ -53,3 +53,14 @@ export function Inline({ text }: { text: string }) {
     </ReactMarkdown>
   );
 }
+
+const NOTE_TAGS = ["p", "ul", "ol", "li", "code", "strong", "em", "del"];
+
+/** A few lines of markdown in a small space, like a map block's text: paragraphs, lists and inline marks. */
+export function Note({ text }: { text: string }) {
+  return (
+    <ReactMarkdown remarkPlugins={plugins} components={BLOCK} allowedElements={NOTE_TAGS} unwrapDisallowed>
+      {text}
+    </ReactMarkdown>
+  );
+}
