@@ -35,6 +35,16 @@
   --t-f: #2563eb;
   --t-t: #b4235a;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.06);
+  /* Map categories, picked by the agent and named in the view's legend */
+  --c-gray: #8f8f8f;
+  --c-blue: #2563eb;
+  --c-teal: #0d9488;
+  --c-green: #16a34a;
+  --c-yellow: #ca8a04;
+  --c-orange: #ea580c;
+  --c-red: #dc2626;
+  --c-pink: #db2777;
+  --c-purple: #7c3aed;
 }
 :root.dark {
   --bg: #212121;
@@ -67,6 +77,15 @@
   --t-f: #93c5fd;
   --t-t: #f9a8d4;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --c-gray: #8a8a8a;
+  --c-blue: #60a5fa;
+  --c-teal: #2dd4bf;
+  --c-green: #4ade80;
+  --c-yellow: #facc15;
+  --c-orange: #fb923c;
+  --c-red: #f87171;
+  --c-pink: #f472b6;
+  --c-purple: #a78bfa;
 }
 * {
   box-sizing: border-box;
@@ -347,6 +366,8 @@ code {
 
 /* Map: a view of the change. The same SVG renders the mini map in the guide and the full map pane. */
 .mini-map {
+  position: relative;
+  overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -397,35 +418,156 @@ body.map-panning .guide.map {
 .mini-map .m-region text {
   stroke: var(--surface);
 }
+.c-gray {
+  --c: var(--c-gray);
+}
+.c-blue {
+  --c: var(--c-blue);
+}
+.c-teal {
+  --c: var(--c-teal);
+}
+.c-green {
+  --c: var(--c-green);
+}
+.c-yellow {
+  --c: var(--c-yellow);
+}
+.c-orange {
+  --c: var(--c-orange);
+}
+.c-red {
+  --c: var(--c-red);
+}
+.c-pink {
+  --c: var(--c-pink);
+}
+.c-purple {
+  --c: var(--c-purple);
+}
+.m-region[class*=" c-"] rect {
+  stroke: color-mix(in srgb, var(--c) 45%, transparent);
+}
+.m-region[class*=" c-"] text {
+  fill: var(--c);
+}
 .m-box {
   cursor: pointer;
   transition: opacity 0.25s;
 }
-.m-box rect.b {
-  fill: var(--surface);
-  stroke: var(--border-strong);
+.m-box foreignObject {
+  overflow: visible;
+}
+/* A box's face is HTML, measured off screen (.map-measure) and then drawn at that size in the SVG. */
+.m-node {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 500 12.5px var(--sans);
+  white-space: nowrap;
   transition:
-    fill 0.12s,
-    stroke 0.12s;
+    background-color 0.12s,
+    border-color 0.12s;
 }
-.m-box.context rect.b {
-  fill: none;
-  stroke-dasharray: 4 3;
+.m-box foreignObject > .m-node {
+  width: 100%;
+  height: 100%;
 }
-.m-box .lab {
-  fill: var(--text);
-  font: 12.5px var(--mono);
+.m-node:has(.num) {
+  padding-left: 9px;
 }
-.m-box.context .lab {
-  fill: var(--muted);
+.m-node[class*=" c-"] {
+  border-color: color-mix(in srgb, var(--c) 45%, var(--border-strong));
+  background: color-mix(in srgb, var(--c) 7%, var(--surface));
 }
-.m-box .num circle {
-  fill: var(--chip);
+.m-node-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
-.m-box .num text {
+.m-title code {
+  font: 12px var(--mono);
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.m-node .num {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--muted);
   font: 600 9.5px var(--sans);
-  fill: var(--muted);
-  text-anchor: middle;
+}
+.m-node.rich {
+  display: block;
+  height: auto;
+  padding: 10px 14px 9px;
+  white-space: normal;
+}
+.m-node.rich .m-node-h {
+  align-items: flex-start;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.m-node.rich .num {
+  margin-top: 0.5px;
+}
+.m-node-b {
+  margin-top: 4px;
+  color: var(--muted);
+  font: 12px / 18px var(--sans);
+  overflow-wrap: anywhere;
+}
+.m-node-b p,
+.m-node-b ul,
+.m-node-b ol {
+  margin: 0;
+}
+.m-node-b p + p,
+.m-node-b p + ul,
+.m-node-b ul + p {
+  margin-top: 4px;
+}
+.m-node-b ul,
+.m-node-b ol {
+  padding-left: 16px;
+}
+.m-node-b code {
+  font-size: 11px;
+  padding: 0 3px;
+}
+.m-node-b strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.m-node-f {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 4px;
+  font: 10.5px var(--mono);
+}
+.m-node-f .a {
+  color: var(--add-fg);
+}
+.m-node-f .d {
+  color: var(--del-fg);
+}
+/* Unchanged code is dashed; a colored box keeps its category's look, and its missing change mark says the rest. */
+.m-box.context .m-node:not([class*=" c-"]) {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
 }
 .m-box .chg circle {
   stroke: var(--panel);
@@ -448,20 +590,29 @@ body.map-panning .guide.map {
 .m-box .chg.changed text {
   font-size: 6px;
 }
-.m-box:hover rect.b,
-.m-box.hover rect.b {
-  fill: var(--hl);
-  stroke: var(--hl-bar);
+.m-box:hover .m-node,
+.m-box.hover .m-node {
+  background: color-mix(in srgb, var(--hl-bar) 10%, var(--surface));
+  border-color: var(--hl-bar);
 }
-.m-box.on rect.b {
-  stroke: var(--text);
-  stroke-width: 1.5;
+.m-box.on .m-node {
+  border-color: var(--text);
+  box-shadow: 0 0 0 0.5px var(--text);
 }
-.m-box.on .num circle {
-  fill: var(--solid);
+.m-box.on .num {
+  background: var(--solid);
+  color: var(--solid-fg);
 }
-.m-box.on .num text {
-  fill: var(--solid-fg);
+.map-measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  visibility: hidden;
+  pointer-events: none;
 }
 .m-arrow {
   transition: opacity 0.25s;
@@ -484,11 +635,42 @@ body.map-panning .guide.map {
   stroke-dasharray: 4 3;
 }
 .m-arrow text {
-  font: 11px var(--mono);
+  font: 11px var(--sans);
   fill: var(--subtle);
   paint-order: stroke;
   stroke: var(--panel);
   stroke-width: 4px;
+}
+.m-arrow rect.lbg {
+  fill: var(--panel);
+}
+.mini-map .m-arrow rect.lbg {
+  fill: var(--surface);
+}
+.m-arrow text.code {
+  font-family: var(--mono);
+}
+.m-arrow path.hit {
+  stroke: transparent;
+  stroke-width: 14;
+  stroke-dasharray: none;
+}
+.m-arrow.linked {
+  cursor: pointer;
+}
+.m-arrow.linked text {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.m-arrow.hot path:not(.hit) {
+  stroke: var(--hl-bar);
+  stroke-width: 1.6;
+}
+.m-arrow.hot text {
+  fill: var(--hl-bar);
+}
+.mk.on {
+  fill: var(--hl-bar);
 }
 .mini-map .m-arrow text {
   stroke: var(--surface);
@@ -541,6 +723,39 @@ svg.dim .m-region {
 .map-tabs button.on {
   background: var(--chip);
   color: var(--text);
+}
+.map-legend {
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.map-legend button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 26px;
+  padding: 0 9px 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+.map-legend button:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.map-legend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
 }
 .map-zoom {
   right: 12px;

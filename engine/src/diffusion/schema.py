@@ -21,6 +21,8 @@ Side = Literal["new", "old"]
 BlockKind = Literal["box", "region"]
 ArrowKind = Literal["call", "data", "event", "error"]
 Layout = Literal["flow"]
+Direction = Literal["down", "right"]
+Color = Literal["gray", "blue", "teal", "green", "yellow", "orange", "red", "pink", "purple"]
 
 
 class LineRef(BaseModel):
@@ -84,7 +86,14 @@ class StepDraft(BaseModel):
 class BlockDraft(BaseModel):
     id: str = Field(description="Short unique id within the view, e.g. 'refresh'.")
     label: str = Field(
-        description="What the reader sees: a function, type or component name, e.g. 'refresh()'."
+        description="The block's title: a function, type, file or component, e.g. '`refresh()`'. Inline markdown."
+    )
+    text: str = Field(
+        default="",
+        description="Optional markdown under the title: what it does, ≤ 40 words (≤ 80 for full detail); '- ' lines make a list.",
+    )
+    color: Color | None = Field(
+        default=None, description="Its category's color, named in the view's `legend`."
     )
     kind: BlockKind = Field(
         default="box",
@@ -101,9 +110,14 @@ class BlockDraft(BaseModel):
 class ArrowDraft(BaseModel):
     source: str = Field(alias="from", description="Block id.")
     target: str = Field(alias="to", description="Block id.")
-    label: str | None = Field(default=None, description="≤ 2 words, e.g. 'fires', 'tokens'.")
+    label: str | None = Field(
+        default=None, description="≤ 4 words or a call, e.g. 'tokens', '`subscribe(feed)`'."
+    )
     kind: ArrowKind = Field(
         default="call", description="'call', 'data' (a value passed along), 'event' (async), or 'error'."
+    )
+    refs: list[LineRef] = Field(
+        default_factory=list, description="Where it happens: the call site or the line that sends the data."
     )
 
     model_config = {"populate_by_name": True}
@@ -119,6 +133,10 @@ class SceneDraft(BaseModel):
 class ViewDraft(BaseModel):
     title: str = Field(description="A few words, e.g. 'Token refresh'.")
     layout: Layout = "flow"
+    direction: Direction = Field(default="down", description="Which way the flow runs.")
+    legend: dict[Color, str] = Field(
+        default_factory=dict, description="What each block color means, e.g. {'orange': 'New file'}."
+    )
     blocks: list[BlockDraft] = Field(min_length=1, max_length=20)
     arrows: list[ArrowDraft] = Field(default_factory=list)
     scenes: list[SceneDraft] = Field(
@@ -172,6 +190,8 @@ class Comment(BaseModel):
 class Block(BaseModel):
     id: str
     label: str
+    text: str = ""
+    color: Color | None = None
     kind: BlockKind
     parent: str | None = None
     step: int | None = None
@@ -183,6 +203,7 @@ class Arrow(BaseModel):
     target: str = Field(alias="to")
     label: str | None = None
     kind: ArrowKind = "call"
+    refs: list[Ref] = Field(default_factory=list)
 
     model_config = {"populate_by_name": True}
 
@@ -198,6 +219,8 @@ class View(BaseModel):
     id: int
     title: str
     layout: Layout
+    direction: Direction = "down"
+    legend: dict[Color, str] = Field(default_factory=dict)
     blocks: list[Block]
     arrows: list[Arrow]
     scenes: list[Scene]
