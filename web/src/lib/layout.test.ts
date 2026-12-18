@@ -55,3 +55,21 @@ test("edge path", () => {
     ]),
   ).toMatch(/^M0,0 Q5,5 10,10$/);
 });
+
+test("rich boxes take their measured size, estimate without one, and `right` runs the flow across", () => {
+  const rich: View = {
+    ...view,
+    direction: "right",
+    blocks: view.blocks.map((b) =>
+      b.id === "start" ? { ...b, text: "Arms the **timer**.\n- once\n- per session" } : b,
+    ),
+  };
+  const sizes = new Map([["start", { w: 240, h: 90 }]]);
+  const at = Object.fromEntries(layoutView(rich, { sizes }).blocks.map((b) => [b.id, b]));
+  expect([at.start.w, at.start.h]).toEqual([240, 90]);
+  expect(at.start.x).toBeLessThan(at.sched.x);
+  const est = Object.fromEntries(layoutView(rich).blocks.map((b) => [b.id, b]));
+  expect(est.start.h).toBeGreaterThan(36);
+  const compact = Object.fromEntries(layoutView(rich, { compact: true }).blocks.map((b) => [b.id, b]));
+  expect(compact.start.h).toBe(36);
+});

@@ -646,6 +646,12 @@ body.map-panning .guide.map {
   stroke: var(--panel);
   stroke-width: 4px;
 }
+.m-arrow rect.lbg {
+  fill: var(--panel);
+}
+.mini-map .m-arrow rect.lbg {
+  fill: var(--surface);
+}
 .m-arrow text.code {
   font-family: var(--mono);
 }

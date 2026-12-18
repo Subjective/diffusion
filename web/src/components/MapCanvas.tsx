@@ -211,6 +211,16 @@ export const MapCanvas = forwardRef<SVGSVGElement, MapCanvasProps>(function MapC
             <path d={edgePath(a.points)} markerEnd={`url(#m${hot ? "on" : a.kind}${uid})`} />
             {linked && <path className="hit" d={edgePath(a.points)} />}
             {a.label && a.labelPos && (
+              <rect
+                className="lbg"
+                x={a.labelPos.x - (plain(a.label).length * 6.6 + 8) / 2}
+                y={a.labelPos.y - 7}
+                width={plain(a.label).length * 6.6 + 8}
+                height={14}
+                rx={3}
+              />
+            )}
+            {a.label && a.labelPos && (
               <text className={code ? "code" : undefined} x={a.labelPos.x} y={a.labelPos.y + 4} textAnchor="middle">
                 {plain(a.label)}
               </text>
