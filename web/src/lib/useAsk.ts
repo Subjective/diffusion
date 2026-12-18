@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Anchor } from "../chat";
 import type { AskState } from "../components/AskPopup";
+import { STATIC } from "../static";
 import { anchorFromRows, rangeText, rowInfo, rowsBetween, selectionRows } from "./selection";
 
 function clearSel() {
@@ -42,6 +43,7 @@ export function useAsk() {
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: listeners attach once; open/close only touch the DOM and state setters.
   useEffect(() => {
+    if (STATIC) return;
     // Listen on the document: the diff pane mounts only after the PR loads.
     const inDiff = (e: Event) => !!(e.target as HTMLElement | null)?.closest?.(".diffpane");
     const pane = () => document.querySelector<HTMLElement>(".diff-scroll");

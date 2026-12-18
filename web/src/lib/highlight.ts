@@ -1,7 +1,8 @@
 // Syntax highlighting with Shiki's CSS-variables theme, so colours follow the wireframe's light/dark tokens.
 // Each hunk side (old/new) is tokenized as one block so multi-line constructs highlight correctly.
-import { createCssVariablesTheme, createHighlighter, type Highlighter } from "shiki";
+import { createCssVariablesTheme, createHighlighterCore, type HighlighterCore, type LanguageInput } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
+import { staticGrammars } from "../static";
 import type { Hunk } from "../types";
 
 export interface Token {
@@ -73,18 +74,30 @@ export function langFor(path: string): string | null {
   return EXT[ext] ?? null;
 }
 
-let hl: Promise<Highlighter> | null = null;
+let hl: Promise<HighlighterCore> | null = null;
 const loaded = new Set<string>();
 
-function highlighter(): Promise<Highlighter> {
-  hl ??= createHighlighter({ themes: [theme], langs: [], engine: createJavaScriptRegexEngine({ forgiving: true }) });
+function highlighter(): Promise<HighlighterCore> {
+  hl ??= createHighlighterCore({
+    themes: [theme],
+    langs: [],
+    engine: createJavaScriptRegexEngine({ forgiving: true }),
+  });
   return hl;
+}
+
+/** A language's grammar: from the page in a static export (which carries only the diff's languages), otherwise
+ *  loaded on demand from Shiki's bundle. */
+async function grammar(lang: string): Promise<LanguageInput> {
+  if (import.meta.env.MODE === "static") return staticGrammars[lang] as LanguageInput;
+  const { bundledLanguages } = await import("shiki/langs");
+  return bundledLanguages[lang as keyof typeof bundledLanguages];
 }
 
 async function tokenize(code: string, lang: string): Promise<LineTokens[]> {
   const h = await highlighter();
   if (!loaded.has(lang)) {
-    await h.loadLanguage(lang as Parameters<Highlighter["loadLanguage"]>[0]);
+    await h.loadLanguage(await grammar(lang));
     loaded.add(lang);
   }
   return h

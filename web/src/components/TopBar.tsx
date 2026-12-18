@@ -26,6 +26,7 @@ import { ago } from "../lib/time";
 import { tip } from "../lib/tips";
 import { usePopover } from "../lib/usePopover";
 import { inboxStack, useGenerate, useInbox, useReview, type Verdict } from "../review";
+import { STATIC } from "../static";
 import { useApp } from "../store";
 import type { Check as CheckRun, InboxPR, PRMeta } from "../types";
 import { useUI } from "../ui";
@@ -37,7 +38,7 @@ export function TopBar() {
   const harness = useSessionHarness();
   return (
     <header className="top">
-      {url ? (
+      {url && !STATIC ? (
         <button type="button" className="brand" {...tip("Home")} onClick={home}>
           <Logo />
         </button>
@@ -54,7 +55,7 @@ export function TopBar() {
         <button type="button" className="icon-btn" {...tip("Theme")} onClick={toggleTheme}>
           {ic(theme === "dark" ? Sun : Moon, 17)}
         </button>
-        {url ? (
+        {STATIC ? null : url ? (
           <button
             type="button"
             className={`icon-btn${chatOpen ? " on" : ""}`}

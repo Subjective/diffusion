@@ -18,6 +18,8 @@ UncommittedOpt = typer.Option(
 )
 PortOpt = typer.Option(8787, help="First port to try on 127.0.0.1.")
 BrowserOpt = typer.Option(True, help="Open a browser (skipped over SSH or with no display).")
+OutputOpt = typer.Option(None, "-o", "--output", help="Where to write it (default: diffusion-<name>.html).")
+VersionOpt = typer.Option(None, "-v", "--version", help="Guide version (default: the latest).")
 
 
 @app.callback()
@@ -172,6 +174,31 @@ def open_(
     else:
         _err("No guide yet: write one and run `diffusion submit`.")
     _open_browser(cfg, resolved, port, browser)
+
+
+@app.command()
+def export(
+    target: str = TargetArg,
+    base: str = BaseOpt,
+    head: str = HeadOpt,
+    output: Path = OutputOpt,
+    version: int = VersionOpt,
+) -> None:
+    """Write the review as one HTML file that opens with no server, to attach to a PR or send.
+
+    Steps, map, diff and go to definition work; chat and comments need `diffusion open`."""
+    from .export import render, snapshot
+
+    cfg = load_config()
+    resolved = resolve_target(target, base, head)
+    prep = _prepare(cfg, resolved)
+    try:
+        snap = snapshot(resolved, version)
+    except (ValueError, FileNotFoundError) as e:
+        raise _fail(str(e)) from e
+    out = output or Path(f"diffusion-{prep.meta.ref.key.replace('/', '-')}.html")
+    out.write_text(render(snap))
+    _err(f"Wrote {out} ({out.stat().st_size / 1e6:.1f} MB)")
 
 
 @app.command()

@@ -18,6 +18,7 @@ import { usePaneWidths } from "./lib/panes";
 import { type HunkIndex, rowKey } from "./lib/refs";
 import { useAsk } from "./lib/useAsk";
 import { useReview } from "./review";
+import { STATIC } from "./static";
 import { useApp } from "./store";
 import type { Step } from "./types";
 import { useUI } from "./ui";
@@ -61,7 +62,7 @@ export function App() {
   // New guide versions (a resubmit, an edit from chat) show up without a reload.
   const loaded = !!pr;
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || STATIC) return;
     const t = setInterval(() => {
       if (document.visibilityState === "visible") void useApp.getState().refresh();
     }, POLL_MS);
@@ -241,27 +242,33 @@ export function App() {
           {map ? (
             <MapPane onWidth={panes.setGuide} />
           ) : (
-            <GuidePane onAskStep={askStep} onWidth={panes.setGuide} conversation={conv} />
+            <GuidePane onAskStep={STATIC ? undefined : askStep} onWidth={panes.setGuide} conversation={conv} />
           )}
           <DiffPane extras={badges} onAskComment={askComment} />
           {noDiff && <DiffRail />}
-          {chatOpen ? <ChatPanel onWidth={panes.setChat} link={chatLink} /> : <aside className="chat" />}
+          {STATIC ? null : chatOpen ? (
+            <ChatPanel onWidth={panes.setChat} link={chatLink} />
+          ) : (
+            <aside className="chat" />
+          )}
         </main>
       )}
-      <AskPopup
-        state={ask}
-        onClose={close}
-        onAsk={(text, a) => {
-          useChat.getState().ask(text, a);
-          useApp.getState().toggleChat(true);
-        }}
-        onStage={(text, a) => {
-          useChat.getState().stage(text, a);
-          useApp.getState().toggleChat(true);
-        }}
-        onEdit={(id, text) => useChat.getState().editStaged(id, text)}
-        github={reviewable ? toGithub : undefined}
-      />
+      {!STATIC && (
+        <AskPopup
+          state={ask}
+          onClose={close}
+          onAsk={(text, a) => {
+            useChat.getState().ask(text, a);
+            useApp.getState().toggleChat(true);
+          }}
+          onStage={(text, a) => {
+            useChat.getState().stage(text, a);
+            useApp.getState().toggleChat(true);
+          }}
+          onEdit={(id, text) => useChat.getState().editStaged(id, text)}
+          github={reviewable ? toGithub : undefined}
+        />
+      )}
       {!ask && <NotePeek id={hoverQ} />}
     </>
   );
