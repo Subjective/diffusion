@@ -58,7 +58,9 @@ class CommentDraft(BaseModel):
 
 class SubstepDraft(BaseModel):
     title: str = Field(description="1–4 words, e.g. 'Load affinity'.")
-    summary: str = Field(description="What this part does and what to check: ≤ 20 words, or ≤ 50 for full detail.")
+    summary: str = Field(
+        description="What this part does and what to check: ≤ 20 words, or ≤ 50 for full detail."
+    )
     refs: list[LineRef] = Field(
         min_length=1, description="Narrow line ranges; several if the logic is split."
     )
