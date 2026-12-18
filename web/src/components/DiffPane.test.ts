@@ -33,3 +33,13 @@ test("guide order: step order first, then unreferenced, then skippable", () => {
   expect(guideOrder(files, guide).map((x) => x.path)).toEqual(["b.ts", "a.ts", "c.ts", "lock.json"]);
   expect(guideOrder(files, null).map((x) => x.path)).toEqual(files.map((x) => x.path));
 });
+
+test("guide order: within a step, files follow the order they are cited", () => {
+  const files = [f("a.ts", ["H1"]), f("a.test.ts", ["H2"]), f("b.ts", ["H3"])];
+  const ref = (hunk: string) => ({ hunk, side: "new", start: null, end: null });
+  const guide = {
+    steps: [{ id: 1, title: "", kind: "core", summary: "", refs: [ref("H3"), ref("H1"), ref("H2")] }],
+    skippable: [],
+  } as unknown as Guide;
+  expect(guideOrder(files, guide).map((x) => x.path)).toEqual(["b.ts", "a.ts", "a.test.ts"]);
+});

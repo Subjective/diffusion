@@ -26,19 +26,21 @@ import { StickyScopes } from "./StickyScopes";
 import { FileView, TabBar } from "./Tabs";
 import { checkThreads, pendingThreads, ThreadsPopover, threadLayout } from "./Threads";
 
-/** Files in guide order: by first step that references them, then unreferenced, then skippable. */
+/** Files in guide order: where a step (and within it, a substep) first cites them, then unreferenced, then
+ * skippable. */
 export function guideOrder(files: FD[], guide: Guide | null): FD[] {
   if (!guide) return files;
   const hunkFile = new Map(files.flatMap((f) => f.hunks.map((h) => [h.id, f.path] as const)));
   const rank = new Map<string, number>();
-  guide.steps.forEach((s, i) => {
+  let n = 0;
+  for (const s of guide.steps) {
     for (const r of s.refs) {
       const p = hunkFile.get(r.hunk);
-      if (p && !rank.has(p)) rank.set(p, i);
+      if (p && !rank.has(p)) rank.set(p, n++);
     }
-  });
+  }
   const skip = new Set(guide.skippable.map((s) => s.file));
-  const score = (f: FD) => rank.get(f.path) ?? (skip.has(f.path) || f.skip ? 2000 : 1000);
+  const score = (f: FD) => rank.get(f.path) ?? (skip.has(f.path) || f.skip ? 1e9 + 1 : 1e9);
   return files
     .map((f, i) => [f, i] as const)
     .sort((a, b) => score(a[0]) - score(b[0]) || a[1] - b[1])

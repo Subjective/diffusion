@@ -1,7 +1,7 @@
 ---
 name: review
 description: Write a guided review of a pull request, a branch, or uncommitted changes, and open it in Diffusion.
-argument-hint: "[PR URL | repository directory] [what to focus on]"
+argument-hint: "[PR URL | repository directory] [--steps concepts|groups|files] [--detail brief|full] [what to focus on]"
 allowed-tools: Bash(uvx:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(gh pr view:*), Bash(gh pr diff:*)
 disable-model-invocation: true
 ---
@@ -24,6 +24,14 @@ safe to skip. Your job is to make the review fast and correct: what matters, in 
 - **Context**: anything you read to explain the change: the rest of the diff, callers and consumers, tests,
   config, history, the PR description, and what the user said earlier in this conversation. Put what the
   reviewer said they care about or already know in `brief`; it is passed on to chat.
+- **Style**: how the guide is cut up and how much it says. `--steps` sets what a step is:
+  - `concepts` (default): one idea per step, citing whatever lines it needs across files.
+  - `groups`: a group of files that carry one direction of the change, one substep per file, with tests beside
+    the code they test.
+  - `files`: one file per step, with its test in the same step; substeps are its pieces of logic.
+
+  `--detail` sets how much each step says: `brief` (default) or `full`. Other wishes about grouping, order or
+  length win over the defaults below.
 
 ## 2. Explore
 
@@ -49,12 +57,14 @@ invent paths or line numbers.
   `title`: 2–4 words naming the point ("Never re-armed", "Unit unclear"). `text`: 1–2 sentences. `tone`:
   `bug` for a likely defect, `check` for something to verify, `note` (the default) for context. Don't repeat
   a step summary; an empty list is fine.
-- `steps`: 3–8 steps in reading order (usually entry point → core logic → contracts → wiring → cleanup →
-  tests), each a coherent concept to read together.
-  - `title`: 1–3 words. `summary`: ≤ 25 words on what to look at and why. Inline `code` is fine.
+- `steps`: in reading order (usually entry point → core logic → contracts → wiring → cleanup → tests), each
+  a coherent concept to read together; 3–8 of them for `concepts`, as many as the files or groups need otherwise.
+  - `title`: 1–3 words (a file name for `files`). `summary`: what to look at and why, in ≤ 25 words, or 2–4
+    sentences (≤ 80 words) for `full`. Inline `code` is fine.
   - `substeps`: when a step covers more than about 15 changed lines, 2–6 specific pieces of logic to read in
-    order (one function, block or decision each). A substep may cite several ranges when one piece of logic
-    is split across files. Avoid catch-all substeps like "remaining edits".
+    order (one function, block or decision each; one file each for `groups`), ≤ 20 words each, or ≤ 50 for
+    `full`. A substep may cite several ranges when one piece of logic is split across files. Avoid catch-all
+    substeps like "remaining edits".
   - `refs`: narrow to the lines that matter (typically 2–15). Cite a whole change only if it is small. A step
     with substeps can leave its own `refs` empty.
   - Every non-trivial change in scope must appear in some step. A change may appear in several steps with
@@ -69,7 +79,7 @@ invent paths or line numbers.
 - `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Lockfiles,
   snapshots, generated, vendored, binary and rename-only files are detected already.
 
-Be concise; the UI shows icons, not prose.
+At either detail level, say only what helps the reviewer; the UI shows icons, not prose.
 
 ## 4. Submit it
 
@@ -92,7 +102,8 @@ summarize the link yourself.
 When the user asks to change a guide (regroup steps, refocus, fix a citation), run
 `uvx --from diffusion-review==0.1.11 diffusion open TARGET`. It prints where the latest version's JSON is. Copy it to
 the temp directory, edit it, update `label`, and submit it: it becomes a new version, and the open page switches
-to it. Earlier versions stay in the page's history.
+to it. Earlier versions stay in the page's history. A different `--steps` or `--detail` means
+regrouping or rewriting it in that style.
 
 ## Errors
 
