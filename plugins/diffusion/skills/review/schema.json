@@ -67,7 +67,7 @@
         },
         "text": {
           "default": "",
-          "description": "Optional markdown under the title: what it does, \u2264 40 words; '- ' lines make a list.",
+          "description": "Optional markdown under the title: what it does, \u2264 40 words (\u2264 80 for full detail); '- ' lines make a list.",
           "title": "Text",
           "type": "string"
         },
@@ -342,7 +342,7 @@
           "type": "string"
         },
         "summary": {
-          "description": "\u2264 25 words of markdown explaining what to look for. Inline `code` allowed.",
+          "description": "Markdown on what to look for: \u2264 25 words, or 2\u20134 sentences for full detail. Inline `code` allowed.",
           "title": "Summary",
           "type": "string"
         },
@@ -359,7 +359,7 @@
           "items": {
             "$ref": "#/$defs/SubstepDraft"
           },
-          "maxItems": 8,
+          "maxItems": 12,
           "title": "Substeps",
           "type": "array"
         }
@@ -380,7 +380,7 @@
           "type": "string"
         },
         "summary": {
-          "description": "\u2264 20 words: what this part does and what to check.",
+          "description": "What this part does and what to check: \u2264 20 words, or \u2264 50 for full detail.",
           "title": "Summary",
           "type": "string"
         },
@@ -514,7 +514,7 @@
       "items": {
         "$ref": "#/$defs/StepDraft"
       },
-      "maxItems": 12,
+      "maxItems": 40,
       "minItems": 1,
       "title": "Steps",
       "type": "array"

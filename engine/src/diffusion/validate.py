@@ -12,7 +12,7 @@ from collections.abc import Callable
 
 from pydantic import ValidationError
 
-from .classify import classify
+from .classify import classify, is_test
 from .hunks import DiffIndex, Hunk
 from .schema import (
     Arrow,
@@ -147,8 +147,16 @@ def validate(draft: GuideDraft, idx: DiffIndex) -> Guide:
         for r in (st.refs if not st.substeps else [x for sb in st.substeps for x in sb.refs])
     )
 
-    # Agent-flagged skippable changes (formatting/trivial), excluding hunks a step already covers.
     covered = {r.hunk for s in steps for r in s.refs}
+
+    # Tests no step reviews are skippable too.
+    for f in idx.files:
+        ids = [h.id for h in f.hunks if h.id not in skip_ids and h.id not in covered]
+        if ids and is_test(f.path):
+            skippable.append(SkipGroup(file=f.path, hunks=ids, reason="test"))
+            skip_ids.update(ids)
+
+    # Agent-flagged skippable changes (formatting/trivial), excluding hunks a step already covers.
     for j, g in enumerate(draft.skippable, start=1):
         mapped, _ = map_ref(g, idx, f"skippable {j}", issues)
         ids = [r.hunk for r in mapped if r.hunk not in skip_ids and r.hunk not in covered]

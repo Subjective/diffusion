@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 StepKind = Literal["entry", "core", "contract", "wiring", "cleanup", "test", "config", "docs"]
 SkipReason = Literal[
-    "lockfile", "generated", "snapshot", "vendored", "rename", "binary", "formatting", "trivial"
+    "lockfile", "generated", "snapshot", "vendored", "rename", "binary", "test", "formatting", "trivial"
 ]
 Side = Literal["new", "old"]
 BlockKind = Literal["box", "region"]
@@ -49,7 +49,9 @@ class Ref(BaseModel):
 
 class SubstepDraft(BaseModel):
     title: str = Field(description="1–4 words, e.g. 'Load affinity'.")
-    summary: str = Field(description="≤ 20 words: what this part does and what to check.")
+    summary: str = Field(
+        description="What this part does and what to check: ≤ 20 words, or ≤ 50 for full detail."
+    )
     refs: list[LineRef] = Field(
         min_length=1, description="Narrow line ranges; several if the logic is split."
     )
@@ -59,14 +61,14 @@ class StepDraft(BaseModel):
     title: str = Field(description="1–3 words, e.g. 'Refresh loop'.")
     kind: StepKind
     summary: str = Field(
-        description="≤ 25 words of markdown explaining what to look for. Inline `code` allowed."
+        description="Markdown on what to look for: ≤ 25 words, or 2–4 sentences for full detail. Inline `code` allowed."
     )
     refs: list[LineRef] = Field(
         default_factory=list,
         description="Refs for the step as a whole. May be empty when substeps carry them.",
     )
     substeps: list[SubstepDraft] = Field(
-        default_factory=list, max_length=8, description="Ordered parts of this step to read one at a time."
+        default_factory=list, max_length=12, description="Ordered parts of this step to read one at a time."
     )
 
 
@@ -77,7 +79,7 @@ class BlockDraft(BaseModel):
     )
     text: str = Field(
         default="",
-        description="Optional markdown under the title: what it does, ≤ 40 words; '- ' lines make a list.",
+        description="Optional markdown under the title: what it does, ≤ 40 words (≤ 80 for full detail); '- ' lines make a list.",
     )
     color: Color | None = Field(
         default=None, description="Its category's color, named in the view's `legend`."
@@ -151,7 +153,7 @@ class GuideDraft(BaseModel):
         default="", description="What the reviewer cares about or already knows, passed on to chat."
     )
     tldr: str = Field(description="1–2 sentences: what changes and why it matters.")
-    steps: list[StepDraft] = Field(min_length=1, max_length=12)
+    steps: list[StepDraft] = Field(min_length=1, max_length=40)
     views: list[ViewDraft] = Field(
         default_factory=list, max_length=4, description="Diagrams of the change; the first is the overview."
     )

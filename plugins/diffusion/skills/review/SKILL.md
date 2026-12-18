@@ -1,7 +1,7 @@
 ---
 name: review
 description: Write a guided review of a pull request, a branch, or uncommitted changes, and open it in Diffusion.
-argument-hint: "[PR URL | repository directory] [what to focus on]"
+argument-hint: "[PR URL | repository directory] [--steps concepts|areas|files] [--detail brief|full] [what to focus on]"
 allowed-tools: Bash(uvx:*), Bash(git diff:*), Bash(git log:*), Bash(git show:*), Bash(gh pr view:*), Bash(gh pr diff:*)
 disable-model-invocation: true
 ---
@@ -24,6 +24,16 @@ review fast and correct: what matters, in what order, and what can be skipped.
 - **Context**: anything you read to explain the change: the rest of the diff, callers and consumers, tests,
   config, history, the PR description, and what the user said earlier in this conversation. Put what the
   reviewer said they care about or already know in `brief`; it is passed on to chat.
+- **Style**: how the guide is cut up and how much it says. `--steps` sets what a step is:
+  - `concepts` (default): one idea per step, citing whatever lines it needs across files.
+  - `areas`: the few files that do one part of the change, one substep per file.
+  - `files`: one file per step; substeps are its pieces of logic.
+
+  Tests are skippable unless the user asks to review them; then they sit beside the code they test (last for
+  `concepts`).
+
+  `--detail` sets how much each step says: `brief` (default) or `full`. Other wishes about grouping, order or
+  length win over the defaults below.
 
 ## 2. Explore
 
@@ -43,30 +53,37 @@ invent paths or line numbers.
 
 - `label`: a few words naming this version, e.g. "Full review" or "Parser only".
 - `tldr`: 1–2 plain sentences: what changes and the behavioural consequence.
-- `steps`: 3–8 steps in reading order (usually entry point → core logic → contracts → wiring → cleanup →
-  tests), each a coherent concept to read together.
-  - `title`: 1–3 words. `summary`: ≤ 25 words on what to look at and why. Inline `code` is fine.
+- `steps`: in reading order (usually entry point → core logic → contracts → wiring → cleanup), each
+  a coherent concept to read together; 3–8 of them for `concepts`, as many as the files or areas need otherwise.
+  - `title`: 1–3 words (a file name for `files`). `kind`: what the step is (`entry`, `core`, `contract`,
+    `wiring`, `cleanup`, `test`, `config` or `docs`); it picks the step's icon. `summary`: what to look at and
+    why, in ≤ 25 words, or 2–4 sentences (≤ 80 words) for `full`. Inline `code` is fine.
   - `substeps`: when a step covers more than about 15 changed lines, 2–6 specific pieces of logic to read in
-    order (one function, block or decision each). A substep may cite several ranges when one piece of logic
-    is split across files. Avoid catch-all substeps like "remaining edits".
+    order (one function, block or decision each; one file each for `areas`), ≤ 20 words each, or ≤ 50 for
+    `full`. A substep may cite several ranges when one piece of logic is split across files. Avoid catch-all
+    substeps like "remaining edits".
   - `refs`: narrow to the lines that matter (typically 2–15). Cite a whole change only if it is small. A step
     with substeps can leave its own `refs` empty.
   - Every non-trivial change in scope must appear in some step. A change may appear in several steps with
     different line ranges.
-- `views`: one diagram of how the change fits together, which the reviewer can open as a map. 4–12 `box` blocks
-  for the main files, functions or components, grouped by `region` blocks (a package, module or system) through
-  `parent`. A box's `label` is its title (code in backticks, or a few file names); its `text` says what it does
-  in a sentence or a short `- ` list, so the map reads on its own. Each box cites the lines it stands for in
-  `refs` and names its `step`; a box for unchanged code or another system has no `refs`. When a grouping helps
-  the explanation (client and server, tests, another system), color boxes by it and name each color in
-  `legend`; the map already marks new and changed code, so don't color by that. `arrows` show how control or data moves (`call`, `data`, `event`, `error`), labelled with a few
-  words or the call itself, and cite the call site in `refs` when it changed, so the reviewer can open it. Set
-  `direction` to `right` when the flow reads better across. `scenes` walk the view outside-in: usually one per
-  step (with `step`), each lighting the blocks it is about. Leave `views` out when the change has no meaningful structure.
-- `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Lockfiles,
-  snapshots, generated, vendored, binary and rename-only files are detected already.
+- `views`: one diagram of how the change fits together, which the reviewer can open as a map. It follows the same
+  style as the steps. 4–12 `box` blocks (at most 20): the main functions or components for `concepts`, a box per
+  file for `areas` and `files`. Group them by `region` blocks through `parent`: a package, module or system, or
+  one region per area for `areas`. A box's `label` is its title (code in backticks, or a few file names); its
+  `text` says what it does in a sentence or a short `- ` list (a few sentences or a longer list for `full`), so
+  the map reads on its own. Each box cites the lines it stands for in `refs` and names its `step`; a box for
+  unchanged code or another system has no `refs`. Leave out tests unless the guide reviews them. When a grouping
+  helps the explanation (client and server, another system), color boxes by it and name each color in `legend`;
+  the map already marks new and changed code, so don't color by that. `arrows` show how control or data moves
+  (`call`, `data`, `event`, `error`), labelled with a few words or the call itself, and cite the call site in
+  `refs` when it changed, so the reviewer can open it. Set `direction` to `right` when the flow reads better
+  across. `scenes` walk the view outside-in: usually one per step (with `step`), several steps to a scene when
+  there are more than 9, each lighting the blocks it is about. Leave `views` out when the change has no meaningful
+  structure.
+- `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Tests no step
+  cites, lockfiles, snapshots, generated, vendored, binary and rename-only files are detected already.
 
-Be concise; the UI shows icons, not prose.
+At either detail level, say only what helps the reviewer; the UI shows icons, not prose.
 
 ## 4. Submit it
 
@@ -89,7 +106,8 @@ summarize the link yourself.
 When the user asks to change a guide (regroup steps, refocus, fix a citation), run
 `uvx --from diffusion-review==0.1.11 diffusion open TARGET`. It prints where the latest version's JSON is. Copy it to
 the temp directory, edit it, update `label`, and submit it: it becomes a new version, and the open page switches
-to it. Earlier versions stay in the page's history.
+to it. Earlier versions stay in the page's history. A different `--steps` or `--detail` means
+regrouping or rewriting it in that style.
 
 ## Errors
 

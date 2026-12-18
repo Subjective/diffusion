@@ -144,11 +144,11 @@ def test_agent_skippable_merged(idx):
     g = validate(
         draft(
             [step({"file": "src/auth/types.ts"})],
-            skippable=[{"file": "tests/session.test.ts", "reason": "trivial"}],
+            skippable=[{"file": "src/api/client.ts", "reason": "trivial"}],
         ),
         idx,
     )
-    t = hid(idx, "tests/session.test.ts")
+    t = hid(idx, "src/api/client.ts")
     assert any(s.reason == "trivial" and s.hunks == [t] for s in g.skippable)
     assert t not in g.uncovered
 
@@ -282,3 +282,13 @@ def test_agent_skippable_one_group_per_file():
     g = validate(draft([step({"file": "x.py", "start": 120, "end": 120})], skippable=skips), idx)
     (s,) = g.skippable
     assert s.file == "x.py" and s.hunks == [h.id for h in idx.hunks[:3]]
+
+
+def test_tests_are_skippable_unless_a_step_reviews_them(idx):
+    code = [{"file": f} for f in CODE if not f.startswith("tests/")]
+    g = validate(draft([step(*code)]), idx)
+    assert [s.reason for s in g.skippable if s.file == "tests/session.test.ts"] == ["test"]
+    assert not g.uncovered
+
+    g = validate(draft([step(*code, {"file": "tests/session.test.ts"})]), idx)
+    assert not [s for s in g.skippable if s.file == "tests/session.test.ts"]

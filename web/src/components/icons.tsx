@@ -39,6 +39,7 @@ export const SKIP_ICON: Record<SkipReason, LucideIcon> = {
   vendored: Package,
   rename: GitBranch,
   binary: Image,
+  test: FlaskConical,
   formatting: ShieldCheck,
   trivial: Ban,
 };
