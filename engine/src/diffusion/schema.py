@@ -13,7 +13,6 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 StepKind = Literal["entry", "core", "contract", "wiring", "cleanup", "test", "config", "docs"]
-Tone = Literal["bug", "check", "note"]
 SkipReason = Literal[
     "lockfile", "generated", "snapshot", "vendored", "rename", "binary", "test", "formatting", "trivial"
 ]
@@ -46,16 +45,6 @@ class Ref(BaseModel):
     side: Side = "new"
     start: int | None = None
     end: int | None = None
-
-
-class CommentDraft(BaseModel):
-    title: str = Field(description="2–4 words naming the point, e.g. 'Never re-armed'.")
-    text: str = Field(description="1–2 sentences, ≤ 35 words. Inline `code` allowed.")
-    tone: Tone = Field(
-        default="note",
-        description="'bug' for a likely defect, 'check' for something worth verifying, 'note' for context.",
-    )
-    refs: list[LineRef] = Field(min_length=1, description="The changed lines this comment is about.")
 
 
 class SubstepDraft(BaseModel):
@@ -164,9 +153,6 @@ class GuideDraft(BaseModel):
         default="", description="What the reviewer cares about or already knows, passed on to chat."
     )
     tldr: str = Field(description="1–2 sentences: what changes and why it matters.")
-    comments: list[CommentDraft] = Field(
-        default_factory=list, max_length=8, description="Comments left on the changed lines they are about."
-    )
     steps: list[StepDraft] = Field(min_length=1, max_length=40)
     views: list[ViewDraft] = Field(
         default_factory=list, max_length=4, description="Diagrams of the change; the first is the overview."
@@ -177,14 +163,6 @@ class GuideDraft(BaseModel):
 
 
 # ---------- validated output ----------
-
-
-class Comment(BaseModel):
-    id: int
-    title: str
-    text: str
-    tone: Tone
-    refs: list[Ref]
 
 
 class Block(BaseModel):
@@ -270,7 +248,6 @@ class Guide(BaseModel):
     scope: Scope | None = None
     brief: str = ""
     tldr: str
-    comments: list[Comment]
     steps: list[Step]
     views: list[View] = Field(default_factory=list)
     skippable: list[SkipGroup]

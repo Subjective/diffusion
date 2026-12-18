@@ -147,47 +147,6 @@
       "title": "BlockDraft",
       "type": "object"
     },
-    "CommentDraft": {
-      "properties": {
-        "title": {
-          "description": "2\u20134 words naming the point, e.g. 'Never re-armed'.",
-          "title": "Title",
-          "type": "string"
-        },
-        "text": {
-          "description": "1\u20132 sentences, \u2264 35 words. Inline `code` allowed.",
-          "title": "Text",
-          "type": "string"
-        },
-        "tone": {
-          "default": "note",
-          "description": "'bug' for a likely defect, 'check' for something worth verifying, 'note' for context.",
-          "enum": [
-            "bug",
-            "check",
-            "note"
-          ],
-          "title": "Tone",
-          "type": "string"
-        },
-        "refs": {
-          "description": "The changed lines this comment is about.",
-          "items": {
-            "$ref": "#/$defs/LineRef"
-          },
-          "minItems": 1,
-          "title": "Refs",
-          "type": "array"
-        }
-      },
-      "required": [
-        "title",
-        "text",
-        "refs"
-      ],
-      "title": "CommentDraft",
-      "type": "object"
-    },
     "LineRef": {
       "description": "Changed lines as an agent cites them: a path and line numbers in the diff.",
       "properties": {
@@ -550,15 +509,6 @@
       "description": "1\u20132 sentences: what changes and why it matters.",
       "title": "Tldr",
       "type": "string"
-    },
-    "comments": {
-      "description": "Comments left on the changed lines they are about.",
-      "items": {
-        "$ref": "#/$defs/CommentDraft"
-      },
-      "maxItems": 8,
-      "title": "Comments",
-      "type": "array"
     },
     "steps": {
       "items": {

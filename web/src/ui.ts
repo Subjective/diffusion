@@ -24,8 +24,6 @@ interface UI {
   hideSkip: boolean;
   rail: boolean;
   hideComments: boolean;
-  /** Comments the reviewer resolved, by title (ids change between guide versions). */
-  resolved: Record<string, boolean>;
 
   hoverRows: Set<string>; // rowKey
   pinRows: Set<string>;
@@ -59,8 +57,6 @@ interface UI {
   toggleHideSkip(): void;
   toggleRail(): void;
   toggleHideComments(): void;
-  /** Resolve a comment, or reopen it with `false`. */
-  resolve(title: string, on?: boolean): void;
 
   setHover(keys: string[], step?: number | null, sub?: number | null): void;
   /** Scroll to, flash and (given a step) pin lines, opening the diff. `pin` pins them without a step and leaves the
@@ -98,8 +94,8 @@ export interface Peek {
 const FLASH_MAX = 120;
 const flashOf = (keys: string[], n: number) => ({ keys: new Set(keys.slice(0, FLASH_MAX)), n: n + 1 });
 
-const persist = (k: string, s: Pick<UI, "viewed" | "readSteps" | "resolved">) =>
-  storage.set(`rv-ui:${k}`, { viewed: s.viewed, readSteps: s.readSteps, resolved: s.resolved });
+const persist = (k: string, s: Pick<UI, "viewed" | "readSteps">) =>
+  storage.set(`rv-ui:${k}`, { viewed: s.viewed, readSteps: s.readSteps });
 
 export const useUI = create<UI>((set, get) => ({
   prKey: "",
@@ -112,7 +108,6 @@ export const useUI = create<UI>((set, get) => ({
   hideSkip: false,
   rail: storage.get("rv-rail", false),
   hideComments: storage.get("rv-hide-comments", false),
-  resolved: {},
   hoverRows: new Set(),
   pinRows: new Set(),
   flash: { keys: new Set(), n: 0 },
@@ -129,7 +124,7 @@ export const useUI = create<UI>((set, get) => ({
   railMode: storage.get<RailMode>("rv-rail-mode", "diff"),
 
   init(prKey, defaultsCollapsed) {
-    const saved = { viewed: {}, readSteps: {}, resolved: {}, ...storage.get(`rv-ui:${prKey}`, {}) };
+    const saved = { viewed: {}, readSteps: {}, ...storage.get(`rv-ui:${prKey}`, {}) };
     const collapsed = { ...defaultsCollapsed };
     for (const [p, v] of Object.entries(saved.viewed)) if (v) collapsed[p] = true;
     set({
@@ -137,7 +132,6 @@ export const useUI = create<UI>((set, get) => ({
       collapsed,
       viewed: saved.viewed,
       readSteps: saved.readSteps,
-      resolved: saved.resolved,
       pinRows: new Set(),
       pinStep: null,
       pinSub: null,
@@ -161,14 +155,14 @@ export const useUI = create<UI>((set, get) => ({
     set((s) => {
       const on = !s.viewed[path];
       const viewed = { ...s.viewed, [path]: on };
-      persist(s.prKey, { viewed, readSteps: s.readSteps, resolved: s.resolved });
+      persist(s.prKey, { viewed, readSteps: s.readSteps });
       return { viewed, collapsed: { ...s.collapsed, [path]: on } };
     });
   },
   toggleRead(step) {
     set((s) => {
       const readSteps = { ...s.readSteps, [step]: !s.readSteps[step] };
-      persist(s.prKey, { viewed: s.viewed, readSteps, resolved: s.resolved });
+      persist(s.prKey, { viewed: s.viewed, readSteps });
       return { readSteps };
     });
   },
@@ -186,13 +180,6 @@ export const useUI = create<UI>((set, get) => ({
     const hideComments = !get().hideComments;
     storage.set("rv-hide-comments", hideComments);
     set({ hideComments });
-  },
-  resolve(title, on = true) {
-    set((s) => {
-      const resolved = { ...s.resolved, [title]: on };
-      persist(s.prKey, { viewed: s.viewed, readSteps: s.readSteps, resolved });
-      return { resolved };
-    });
   },
   toggleRail() {
     const rail = !get().rail;

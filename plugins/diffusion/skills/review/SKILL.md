@@ -9,8 +9,8 @@ disable-model-invocation: true
 # Diffusion review
 
 You write a reviewer's guide to a set of changes, and Diffusion shows it next to the diff: steps to read in
-order, each linked to the exact lines, plus comments on the lines that matter, a map of the change and what's
-safe to skip. Your job is to make the review fast and correct: what matters, in what order, and what can be skipped.
+order, each linked to the exact lines, a map of the change and what's safe to skip. Your job is to make the
+review fast and correct: what matters, in what order, and what can be skipped.
 
 ## 1. Work out the target, the scope and the context
 
@@ -53,12 +53,6 @@ invent paths or line numbers.
 
 - `label`: a few words naming this version, e.g. "Full review" or "Parser only".
 - `tldr`: 1–2 plain sentences: what changes and the behavioural consequence.
-- `comments`: 0–5 comments the reviewer sees under the lines they are about, like review comments on a PR.
-  Leave one only for something worth stopping on: a likely bug, an assumption to verify, or context the diff
-  can't show (a caller that depends on the change, an invariant elsewhere). `refs` are required and narrow.
-  `title`: 2–4 words naming the point ("Never re-armed", "Unit unclear"). `text`: 1–2 sentences. `tone`:
-  `bug` for a likely defect, `check` for something to verify, `note` (the default) for context. Don't repeat
-  a step summary; an empty list is fine.
 - `steps`: in reading order (usually entry point → core logic → contracts → wiring → cleanup), each
   a coherent concept to read together; 3–8 of them for `concepts`, as many as the files or areas need otherwise.
   - `title`: 1–3 words (a file name for `files`). `kind`: what the step is (`entry`, `core`, `contract`,
@@ -72,20 +66,20 @@ invent paths or line numbers.
     with substeps can leave its own `refs` empty.
   - Every non-trivial change in scope must appear in some step. A change may appear in several steps with
     different line ranges.
-- `views`: one diagram of how the change fits together, which the reviewer can open as a map. It follows the
-  same style as the steps. 4–12 `box` blocks (at most 20): the main functions or components for `concepts`, a box per file
-  for `areas` and `files`. Group them by `region` blocks through `parent`: a package, module or system, or one
-  region per area for `areas`. A box's `label` is its title (code in backticks, or a few file names); its
-  `text` says what it does in a sentence or a short `- ` list (a few sentences or a longer list for `full`),
-  so the map reads on its own. Each box cites the lines it stands for in `refs` and names its `step`; a box for
-  unchanged code or another system has no `refs`. Leave out tests unless the guide reviews them. When a
-  grouping helps the explanation (client and server, another system), color boxes by it and name each color
-  in `legend`; the map already marks new and changed code, so don't color by that. `arrows` show how control
-  or data moves (`call`, `data`, `event`, `error`), labelled with a few words or the call itself, and cite
-  the call site in `refs` when it changed, so the reviewer can open it. Set `direction` to `right` when the
-  flow reads better across. `scenes` walk the view outside-in: usually one per step (with `step`), several
-  steps to a scene when there are more than 9, each lighting the blocks it is about, then a last one on the
-  blocks your `bug` and `check` comments sit on. Leave `views` out when the change has no meaningful structure.
+- `views`: one diagram of how the change fits together, which the reviewer can open as a map. It follows the same
+  style as the steps. 4–12 `box` blocks (at most 20): the main functions or components for `concepts`, a box per
+  file for `areas` and `files`. Group them by `region` blocks through `parent`: a package, module or system, or
+  one region per area for `areas`. A box's `label` is its title (code in backticks, or a few file names); its
+  `text` says what it does in a sentence or a short `- ` list (a few sentences or a longer list for `full`), so
+  the map reads on its own. Each box cites the lines it stands for in `refs` and names its `step`; a box for
+  unchanged code or another system has no `refs`. Leave out tests unless the guide reviews them. When a grouping
+  helps the explanation (client and server, another system), color boxes by it and name each color in `legend`;
+  the map already marks new and changed code, so don't color by that. `arrows` show how control or data moves
+  (`call`, `data`, `event`, `error`), labelled with a few words or the call itself, and cite the call site in
+  `refs` when it changed, so the reviewer can open it. Set `direction` to `right` when the flow reads better
+  across. `scenes` walk the view outside-in: usually one per step (with `step`), several steps to a scene when
+  there are more than 9, each lighting the blocks it is about. Leave `views` out when the change has no meaningful
+  structure.
 - `skippable`: changes that are pure formatting or trivially safe (`formatting` / `trivial`). Tests no step
   cites, lockfiles, snapshots, generated, vendored, binary and rename-only files are detected already.
 
