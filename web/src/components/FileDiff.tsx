@@ -15,6 +15,7 @@ import { highlightHunk, type LineTokens, langFor } from "../lib/highlight";
 import { rowKey, rowsOfHunk } from "../lib/refs";
 import { tip } from "../lib/tips";
 import { type FileLines, useFileLines } from "../lib/useFileLines";
+import { STATIC } from "../static";
 import type { FileDiff as FD, Hunk } from "../types";
 import { useUI } from "../ui";
 import { Counts } from "./Counts";
@@ -385,7 +386,7 @@ export function AskButton() {
     document.addEventListener("mouseover", over);
     return () => document.removeEventListener("mouseover", over);
   }, []);
-  return cell
+  return cell && !STATIC
     ? createPortal(
         <button type="button" className="ask-btn" {...tip("Ask")} tabIndex={-1}>
           {ASK_ICON}

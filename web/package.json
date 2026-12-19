@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:static": "vite build --mode static",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
     "fmt": "biome check --write .",

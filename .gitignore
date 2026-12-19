@@ -21,3 +21,4 @@ dist/
 .idea/
 .DS_Store
 engine/src/diffusion/web/
+web/dist-static/

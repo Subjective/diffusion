@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { fetchGuide, fetchPR, fetchVersions } from "./api";
 import { storage } from "./lib/storage";
 import { useReview } from "./review";
+import { STATIC, staticUrl } from "./static";
 import type { FileDiff, Guide, GuideVersion, PRMeta } from "./types";
 
 interface State {
@@ -35,6 +36,7 @@ const params = () => new URLSearchParams(location.search);
 const versionParam = () => Number(params().get("v")) || null;
 
 function setParams(url: string, v: number | null) {
+  if (STATIC) return;
   const q = params();
   q.set("pr", url);
   if (v) q.set("v", String(v));
@@ -47,9 +49,9 @@ const cleared = { url: "", pr: null, files: [], guide: null, versions: [], error
 const latest = (vs: GuideVersion[]) => vs.at(-1)?.version ?? null;
 
 export const useApp = create<State>((set, get) => ({
-  url: params().get("pr") ?? "",
+  url: staticUrl ?? params().get("pr") ?? "",
   theme: storage.get("rv-theme", matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
-  chatOpen: storage.get("rv-chat-open", true),
+  chatOpen: !STATIC && storage.get("rv-chat-open", true),
 
   loading: false,
   error: null,
